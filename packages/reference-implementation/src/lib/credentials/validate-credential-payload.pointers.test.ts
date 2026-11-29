@@ -209,4 +209,176 @@ describe('validateCredentialPayload schema refusal names the failing field', () 
         ].join('; '),
     );
   });
+
+  it('shows a lone low surrogate, DEL, a C1 character and the line separator in a member name as escapes', async () => {
+    const error = await refusal({
+      credentialSubject: {
+        ...validSubject(),
+        productCategory: [{ code: '46410', '😀\udc00\u007f\u0085 ': 'x' }],
+      },
+    });
+
+    expect(error.message).toBe(
+      'Schema validation failed: /credentialSubject/productCategory/0/😀\\udc00\\u007f\\u0085\\u2028: must NOT have additional properties',
+    );
+  });
+});
+
+// The refusal message is returned in the 400, logged, stored as a refused batch
+// item's error and returned on every status poll, so it is kept to at most 20
+// entries and 4,096 characters, ending with a count of the failures not shown.
+describe('validateCredentialPayload schema refusal stays within its limits', () => {
+  const MESSAGE_LIMIT = 4096;
+  const PREFIX = 'Schema validation failed: ';
+
+  function categoriesWithAnExtraMember(count: number): Record<string, unknown> {
+    return {
+      credentialSubject: {
+        ...validSubject(),
+        productCategory: Array.from({ length: count }, () => ({ code: '46410', extra: 'x' })),
+      },
+    };
+  }
+
+  function extraMemberEntry(index: number): string {
+    return `/credentialSubject/productCategory/${index}/extra: must NOT have additional properties`;
+  }
+
+  function entries(count: number, entry: (index: number) => string): string {
+    return Array.from({ length: count }, (_, index) => entry(index)).join('; ');
+  }
+
+  it('lists twenty failures and ends with the count of the rest', async () => {
+    const error = await refusal(categoriesWithAnExtraMember(21));
+
+    expect(error.message).toBe(PREFIX + entries(20, extraMemberEntry) + '; and 1 more');
+  });
+
+  it('lists all twenty failures with no count when there are exactly twenty', async () => {
+    const error = await refusal(categoriesWithAnExtraMember(20));
+
+    expect(error.message).toBe(PREFIX + entries(20, extraMemberEntry));
+  });
+
+  it('shows a single failure unchanged', async () => {
+    const error = await refusal(categoriesWithAnExtraMember(1));
+
+    expect(error.message).toBe(PREFIX + extraMemberEntry(0));
+  });
+
+  it('stops at twenty entries when there are many failures', async () => {
+    const error = await refusal(categoriesWithAnExtraMember(200));
+
+    expect(error.message).toBe(PREFIX + entries(20, extraMemberEntry) + '; and 180 more');
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+  });
+
+  // Any member of credentialSubject may hold an object of strings, so every
+  // failing value's location starts with the name of the member that holds it.
+  const objectsOfStringsSchema = {
+    type: 'object',
+    properties: {
+      credentialSubject: {
+        type: 'object',
+        additionalProperties: { type: 'object', additionalProperties: { type: 'string' } },
+      },
+    },
+  };
+
+  function underOneLongName(failures: number): unknown {
+    const values = Object.fromEntries(Array.from({ length: failures }, (_, index) => [`v${index}`, index]));
+    return { credentialSubject: { ['a'.repeat(100_000)]: values } };
+  }
+
+  it('keeps the message within the limit when a location is very long, showing its beginning and the failing member', async () => {
+    const error = await refusal(underOneLongName(50), { load: async () => objectsOfStringsSchema });
+
+    // A location is capped at 300 characters: its beginning, the marker and its final token.
+    const entry = (index: number): string => {
+      const finalToken = `/v${index}`;
+      const beginning = '/credentialSubject/' + 'a'.repeat(300 - ' ... '.length - finalToken.length - 19);
+      return `${beginning} ... ${finalToken}: must be string`;
+    };
+    expect(error.message).toBe(PREFIX + entries(12, entry) + '; and 38 more');
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+    expect(error.message.startsWith(`${PREFIX}/credentialSubject/aaaa`)).toBe(true);
+  });
+
+  it('is still a schema refusal within the limit when the failures under a very long name are too many to list in one string', async () => {
+    // Listing every location in full could not be held as one string, so a
+    // message built that way would turn this refusal into a server fault.
+    const failures = 6000;
+    const error = await refusal(underOneLongName(failures), { load: async () => objectsOfStringsSchema });
+
+    const body = error.message.slice(PREFIX.length);
+    const shown = body.split('; ').length - 1;
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+    expect(body.endsWith(`; and ${failures - shown} more`)).toBe(true);
+    expect(shown).toBe(12);
+  });
+
+  it('caps a reason that quotes a long schema pattern, listing what fits and counting the rest', async () => {
+    const pattern = '^' + 'a'.repeat(4998) + '$';
+    const patternSchema = {
+      type: 'object',
+      properties: {
+        credentialSubject: {
+          type: 'object',
+          properties: { codes: { type: 'array', items: { type: 'string', pattern } } },
+        },
+      },
+    };
+
+    const error = await refusal(
+      { credentialSubject: { codes: Array.from({ length: 30 }, () => 'b') } },
+      { load: async () => patternSchema },
+    );
+
+    // A reason is capped at 200 characters: its beginning and the marker.
+    const reason = `must match pattern "${pattern}"`.slice(0, 200 - ' ... '.length) + ' ... ';
+    expect(error.message).toBe(
+      PREFIX + entries(17, (index) => `/credentialSubject/codes/${index}: ${reason}`) + '; and 13 more',
+    );
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+  });
+
+  it('marks a member name too long to show and never splits a surrogate pair or an escape at the cut', async () => {
+    const location = '/credentialSubject/productCategory/0/';
+    const reason = ': must NOT have additional properties';
+    // The location keeps its first 295 characters and ends with the marker.
+    // Here the emoji would need the 295th and 296th.
+    const pairAtTheCut = await refusal({
+      credentialSubject: {
+        ...validSubject(),
+        productCategory: [{ code: '46410', ['x'.repeat(257) + '😀' + 'y'.repeat(500)]: 'x' }],
+      },
+    });
+    // Here the six characters of the escaped NUL would need the 292nd to 297th.
+    const escapeAtTheCut = await refusal({
+      credentialSubject: {
+        ...validSubject(),
+        productCategory: [{ code: '46410', ['x'.repeat(254) + '\u0000' + 'y'.repeat(500)]: 'x' }],
+      },
+    });
+
+    expect(pairAtTheCut.message).toBe(PREFIX + location + 'x'.repeat(257) + ' ... ' + reason);
+    expect(escapeAtTheCut.message).toBe(PREFIX + location + 'x'.repeat(254) + ' ... ' + reason);
+  });
+
+  it('measures the limit after escaping, so a name made of control characters keeps the message within it', async () => {
+    const controlName = (suffix: string): string => '\u0001'.repeat(100) + suffix;
+    const names = 'abcdefghijklmnopqrst'.split('').map(controlName);
+    const error = await refusal({
+      credentialSubject: {
+        ...validSubject(),
+        productCategory: [{ code: '46410', ...Object.fromEntries(names.map((name) => [name, 'x'])) }],
+      },
+    });
+
+    // Each location is cut to 295 escaped characters and the marker.
+    const entry = (): string =>
+      '/credentialSubject/productCategory/0/' + '\\u0001'.repeat(43) + ' ... : must NOT have additional properties';
+    expect(error.message).toBe(PREFIX + entries(11, entry) + '; and 9 more');
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+  });
 });

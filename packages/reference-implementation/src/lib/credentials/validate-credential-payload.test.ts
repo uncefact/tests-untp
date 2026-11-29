@@ -192,4 +192,67 @@ describe('validateCredentialPayload', () => {
 
     await expect(validateCredentialPayload(payload, schemaUrls, loader)).rejects.toBe(unexpected);
   });
+
+  it('shows a tab and a newline in the schema address of a schema-load refusal as escapes', async () => {
+    mockValidateAgainstSchemas.mockRejectedValue(
+      new SchemaFetchFailedError('https://example.com/a\tb\nc.json', new Error('connection refused')),
+    );
+
+    const error = await validateCredentialPayload(payload, schemaUrls, loader).catch((e: unknown) => e);
+    expect((error as ValidationError).code).toBe('SCHEMA_FETCH_FAILED');
+    expect((error as Error).message).toBe(
+      'Schema validation failed: Could not load schema from https://example.com/a\\u0009b\\u000ac.json.',
+    );
+  });
+});
+
+// The schema refusal is returned, logged, stored for a batch item and returned on
+// every status poll, so it is at most 4,096 characters. These cases set the
+// length of each entry exactly: a location of up to 300 characters, `: `, and a
+// reason of up to 200.
+describe('validateCredentialPayload schema refusal length at the limit', () => {
+  const PREFIX = 'Schema validation failed: ';
+
+  function failure(location: string, reason: string) {
+    return { code: 'schema.payload-invalid', message: reason, pointer: location };
+  }
+
+  async function schemaRefusal(failures: ReturnType<typeof failure>[]): Promise<string> {
+    mockValidateAgainstSchemas.mockRejectedValue(new SchemaPayloadError(failures));
+    const error = await validateCredentialPayload(payload, schemaUrls, loader).catch((e: unknown) => e);
+    expect((error as ValidationError).code).toBe('SCHEMA_DOCUMENT_INVALID');
+    return (error as Error).message;
+  }
+
+  // Nine entries of 405 characters, then one of `lastLength`, with nine separators.
+  function tenEntries(lastLength: number) {
+    const entry = (length: number) => failure('/' + 'p'.repeat(length - 203), 'r'.repeat(200));
+    return [...Array.from({ length: 9 }, () => entry(405)), entry(lastLength)];
+  }
+
+  it('shows every failure when the message is exactly the limit', async () => {
+    const message = await schemaRefusal(tenEntries(407));
+
+    expect(message.length).toBe(4096);
+    expect(message.endsWith('/' + 'p'.repeat(204) + ': ' + 'r'.repeat(200))).toBe(true);
+  });
+
+  it('leaves out the failure that would take the message one character over the limit and counts it', async () => {
+    const message = await schemaRefusal(tenEntries(408));
+
+    const nineEntries = Array.from({ length: 9 }, () => '/' + 'p'.repeat(202) + ': ' + 'r'.repeat(200)).join('; ');
+    expect(message).toBe(PREFIX + nineEntries + '; and 1 more');
+  });
+
+  it('cuts a long reason before an escape that would straddle the cut, never inside it', async () => {
+    const message = await schemaRefusal([failure('/x', 'r'.repeat(193) + '\u0000' + 'r'.repeat(100))]);
+
+    expect(message).toBe(PREFIX + '/x: ' + 'r'.repeat(193) + ' ... ');
+  });
+
+  it('cuts a long reason before a surrogate pair at the cut, never between its halves', async () => {
+    const message = await schemaRefusal([failure('/x', 'r'.repeat(194) + '😀' + 'r'.repeat(100))]);
+
+    expect(message).toBe(PREFIX + '/x: ' + 'r'.repeat(194) + ' ... ');
+  });
 });

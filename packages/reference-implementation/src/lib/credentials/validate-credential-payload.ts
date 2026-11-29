@@ -21,16 +21,17 @@ export async function validateCredentialPayload(
     await validateAgainstSchemas(credentialPayload, schemaUrls, loader);
   } catch (e) {
     if (e instanceof SchemaPayloadError) {
-      const summary = e.failures.map(describeSchemaFailure).join('; ');
-      throw new ValidationError(escapeUnsafeCharacters(`Schema validation failed: ${summary}`), {
-        code: 'SCHEMA_DOCUMENT_INVALID',
-        cause: e,
-      });
+      throw new ValidationError(describeSchemaFailures(e.failures), { code: 'SCHEMA_DOCUMENT_INVALID', cause: e });
     }
     if (e instanceof SchemaValidationError) {
       // Fetch and compilation failures alike: the schema could not be used,
       // which is an upstream or configuration condition, not a payload fault.
-      throw new ValidationError(`Schema validation failed: ${e.message}`, { code: 'SCHEMA_FETCH_FAILED', cause: e });
+      // The message names the schema address the tenant registered, which can
+      // carry a tab or a newline.
+      throw new ValidationError(escapeUnsafeCharacters(`Schema validation failed: ${e.message}`), {
+        code: 'SCHEMA_FETCH_FAILED',
+        cause: e,
+      });
     }
     throw e;
   }
@@ -65,31 +66,121 @@ export async function validateCredentialPayload(
 const MEMBER_PARAMS = ['missingProperty', 'additionalProperty', 'unevaluatedProperty', 'propertyName'] as const;
 
 /**
- * Renders one schema failure as `<pointer>: <message>`, where the pointer is an
- * RFC 6901 JSON pointer to the failing field and `/` stands for the document
- * root. The library conformance check and the Playground keep their own
- * formats over the same failure; this one lists every failure and names the
- * member, so a refused request can be corrected in one pass.
+ * Limits on a schema refusal message. The message is returned in the 400,
+ * written to the log line, stored as a refused batch item's error and returned
+ * on every status poll, and a location repeats the member names above the
+ * failing field for every failure beneath them, so the message is kept within
+ * these limits while it is assembled. Every length is counted after escaping.
+ *
+ * A location and a reason at their caps make an entry of 502 characters, so the
+ * first entry and the count of the rest always fit. Twenty entries of up to 200
+ * characters each fit together.
+ */
+const MAX_LISTED_FAILURES = 20;
+const MAX_SCHEMA_MESSAGE_LENGTH = 4096;
+const MAX_LOCATION_LENGTH = 300;
+/** The most of a shortened location given to its final token, the field to fix. */
+const MAX_FINAL_TOKEN_LENGTH = 150;
+const MAX_REASON_LENGTH = 200;
+/** Stands where text was left out of a location or a reason. */
+const OMISSION_MARKER = ' ... ';
+
+const SCHEMA_REFUSAL_PREFIX = 'Schema validation failed: ';
+
+/**
+ * Lists the schema failures in the order the validator reports them, as
+ * `<location>: <reason>` entries separated by `; `. It stops after
+ * MAX_LISTED_FAILURES entries, or before an entry that would take the message
+ * past MAX_SCHEMA_MESSAGE_LENGTH, and then ends with the count of the failures
+ * not shown. The first entry is always shown. The library conformance check and
+ * the Playground keep their own formats over the same failures.
+ */
+function describeSchemaFailures(failures: readonly ValidationFailure[]): string {
+  let message = SCHEMA_REFUSAL_PREFIX;
+  let shown = 0;
+  for (const failure of failures) {
+    if (shown === MAX_LISTED_FAILURES) break;
+    const entry = (shown === 0 ? '' : '; ') + describeSchemaFailure(failure);
+    const notShownAfterThis = failures.length - shown - 1;
+    const reserved = notShownAfterThis === 0 ? 0 : notShownCount(notShownAfterThis).length;
+    if (shown > 0 && message.length + entry.length + reserved > MAX_SCHEMA_MESSAGE_LENGTH) break;
+    message += entry;
+    shown += 1;
+  }
+  return shown === failures.length ? message : message + notShownCount(failures.length - shown);
+}
+
+function notShownCount(count: number): string {
+  return `; and ${count} more`;
+}
+
+/**
+ * Renders one schema failure as `<location>: <reason>`. The location is written
+ * with RFC 6901 token escaping, names the failing member itself, and is `/` for
+ * the payload as a whole. Both parts are escaped and capped.
  */
 function describeSchemaFailure(failure: ValidationFailure): string {
   const params = (failure.expected ?? {}) as Record<string, unknown>;
   const member = MEMBER_PARAMS.map((name) => params[name]).find((value): value is string => typeof value === 'string');
-  const pointer = (failure.pointer ?? '') + (member === undefined ? '' : `/${escapePointerToken(member)}`);
-  return `${pointer || '/'}: ${failure.message}`;
+  const location = (failure.pointer ?? '') + (member === undefined ? '' : `/${escapePointerToken(member)}`);
+  return `${abbreviateLocation(location || '/')}: ${abbreviate(failure.message, MAX_REASON_LENGTH)}`;
 }
 
 /**
- * Writes each C0 and C1 control character, DEL, the line and paragraph
- * separators and each unpaired surrogate as a lower-case `\uXXXX` escape, and
- * leaves a valid surrogate pair as it is. Payload refusal messages quote member
- * names and processor detail taken from the caller's payload, and the message is
- * returned, logged and stored for a batch item in a column that refuses NUL.
+ * Escapes a location and caps it at MAX_LOCATION_LENGTH. A location over the cap
+ * keeps its beginning and its final token with the marker between them. When the
+ * final token alone is too long, the beginning of the location is kept and the
+ * marker ends it.
+ */
+function abbreviateLocation(location: string): string {
+  const whole = escapeWithin(location, MAX_LOCATION_LENGTH);
+  if (whole.complete) return whole.text;
+  const finalToken = escapeWithin(location.slice(location.lastIndexOf('/')), MAX_FINAL_TOKEN_LENGTH);
+  if (!finalToken.complete) return abbreviate(location, MAX_LOCATION_LENGTH);
+  const beginning = escapeWithin(location, MAX_LOCATION_LENGTH - OMISSION_MARKER.length - finalToken.text.length);
+  return beginning.text + OMISSION_MARKER + finalToken.text;
+}
+
+/** Escapes the text, and when it is over the limit keeps its beginning and ends it with the marker. */
+function abbreviate(text: string, limit: number): string {
+  const whole = escapeWithin(text, limit);
+  return whole.complete ? whole.text : escapeWithin(text, limit - OMISSION_MARKER.length).text + OMISSION_MARKER;
+}
+
+/**
+ * Escapes whole code points from the start of the text while the escaped result
+ * stays within the limit, so a surrogate pair or an escape is never split, and
+ * the text is read no further than the limit needs.
+ */
+function escapeWithin(text: string, limit: number): { text: string; complete: boolean } {
+  let escaped = '';
+  for (const codePoint of text) {
+    const next = escapeCodePoint(codePoint);
+    if (escaped.length + next.length > limit) return { text: escaped, complete: false };
+    escaped += next;
+  }
+  return { text: escaped, complete: true };
+}
+
+/**
+ * Payload refusal messages quote member names, schema text and processor
+ * detail, and the message is returned, logged and stored for a batch item in a
+ * column that refuses NUL. See escapeCodePoint for what is escaped.
  */
 function escapeUnsafeCharacters(text: string): string {
-  return text.replace(
-    /[\u0000-\u001f\u007f-\u009f\u2028\u2029]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,
-    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
-  );
+  return escapeWithin(text, Infinity).text;
+}
+
+const UNSAFE_CODE_POINT = /^[\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]$/;
+
+/**
+ * Takes one code point as the iterator of a string yields it. A C0 or C1
+ * control character, DEL, a line or paragraph separator or an unpaired
+ * surrogate is a single code unit and is written as a lower-case `\uXXXX`
+ * escape. Anything else, including a valid surrogate pair, is returned as it is.
+ */
+function escapeCodePoint(codePoint: string): string {
+  return UNSAFE_CODE_POINT.test(codePoint) ? `\\u${codePoint.charCodeAt(0).toString(16).padStart(4, '0')}` : codePoint;
 }
 
 /** Escapes a JSON pointer reference token (RFC 6901 section 3): `~` first, then `/`. */
