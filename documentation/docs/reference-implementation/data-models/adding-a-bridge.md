@@ -16,6 +16,10 @@ You need to add a bridge when a new version of the UNTP specification is release
 
 If a new UNTP version has **no structural changes** for a given credential type — the fields are in the same positions with the same names — you don't need new builder or extractor logic. Instead, create a version directory with a single file that re-exports the previous version. This is a single line of code with no duplication and no new tests needed for the bridge logic itself — only a registry entry.
 
+## Extract-only versions
+
+A version can be registered for reading only. The bridge then extracts references and the subject summary, and its `buildSubject` throws `SubjectBuildingNotSupportedError`. The Digital Product Passport `0.8.0` bridge works this way. `0.8.0` is the version number upstream gives the UNTP v1 candidate. Issuance takes the caller's own credential payload and never calls the builder, so building a v1 subject waits until the Reference Implementation has screens that need it.
+
 ## Where things live
 
 Each credential type has a directory under `data-models/`, and each version has its own subdirectory containing its builder, extractor, and version spec:

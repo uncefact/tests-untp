@@ -74,6 +74,18 @@ const CASES: Record<string, Record<string, Case>> = {
         name: 'Copper Concentrate (Cu 30%)',
       },
     },
+    '0.8.0': {
+      // The v1 candidate keeps the 0.7.0 shape: the subject is the Product.
+      subject: {
+        type: ['Product'],
+        id: 'https://id.sample-battery.example.com/product/bat-75kwh-2025',
+        name: '75 kWh Li-ion Battery Pack',
+      },
+      expected: {
+        id: 'https://id.sample-battery.example.com/product/bat-75kwh-2025',
+        name: '75 kWh Li-ion Battery Pack',
+      },
+    },
   },
   DigitalConformityCredential: {
     '0.6.0': CONFORMITY_ATTESTATION,

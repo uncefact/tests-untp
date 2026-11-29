@@ -597,6 +597,28 @@ describe('backfillCredentialDetails', () => {
     expect(rows[0].coreDataModelVersion).toBeNull();
   });
 
+  it('resolves a v0.7.0 passport to 0.7.0 when a tenant extension context sits under a /0.8.0/ path', async () => {
+    // Fails if registering the 0.8.0 bridge turns this row into an ambiguous
+    // BRIDGE_ERROR instead of extracting it.
+    const rows = [pendingRow()];
+    const client = createFakeClient(rows);
+    const payload = dppPayload({
+      '@context': [
+        'https://www.w3.org/ns/credentials/v2',
+        'https://vocabulary.uncefact.org/untp/0.7.0/context/',
+        'https://example.com/tenant/0.8.0/ext.jsonld',
+      ],
+      credentialSubject: { type: ['Product'], id: 'https://example.com/product/1', name: 'Merino batch' },
+    });
+
+    const result = await backfillCredentialDetails(client, { fetchArtifact: fetchJson(enveloped(payload)) });
+
+    expect(result.failures).toEqual([]);
+    expect(rows[0].detailsStatus).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(rows[0].coreDataModelVersion).toBe('0.7.0');
+    expect(rows[0].subjectName).toBe('Merino batch');
+  });
+
   it('uses a stored coreDataModelVersion instead of deriving from @context', async () => {
     const rows = [pendingRow({ coreDataModelVersion: '0.6.0' })];
     const client = createFakeClient(rows);

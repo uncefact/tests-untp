@@ -44,6 +44,12 @@ Bridges are registered in a central registry that maps credential type and versi
 
 Version matching is strict — `0.6.0` and `0.6.1` are treated as distinct entries. There is no version range matching, normalisation, or fallback. If a bridge is not registered for the exact type and version requested, the consumer must handle that case.
 
+Not every registered bridge builds. The Digital Product Passport `0.8.0` bridge, for the UNTP v1 candidate, only extracts: its `buildSubject` throws `SubjectBuildingNotSupportedError`. See [Adding a Bridge](./adding-a-bridge#extract-only-versions).
+
+### Choosing a version from a credential's context
+
+Two Reference Implementation paths read a credential that arrives without a declared version: registering an external credential in the library, and the credential details backfill. Both pick the version from the credential's `@context`, in two steps. First, a context URL equal to a registered version's canonical core context address (for example `https://vocabulary.uncefact.org/untp/0.7.0/context/`, or `https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/context/` for `0.6.1`) names that version, with one trailing slash ignored on either side. If any version is named this way, exactly those versions count. Otherwise, `0.6.0`, `0.6.1` or `0.7.0` counts when it appears as a whole path segment of a context URL, because stored credentials in those versions rely on it: `0.6.x` credentials carry per-type addresses such as `https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/`, and some carry contexts on other hosts. Versions registered after `0.7.0` are recognised by their canonical address only. So a `0.7.0` or `0.6.1` passport that also lists a tenant extension context under a `/0.8.0/` path resolves to its own version, and that extension context on its own names no version. More than one matching version, including the canonical addresses of two different versions, or none, is recorded as a bridge error rather than guessed.
+
 ## Context and Type Handling
 
 Bridges produce the credential subject only — they do not handle the `@context` or credential `type` arrays that form the outer envelope of a verifiable credential. A separate `buildContextAndTypes` utility in the [services package](https://github.com/uncefact/tests-untp/tree/next/packages/services) handles this, taking a data model configuration (core context and type, plus optional extension context and type) and returning the arrays to wrap around the subject.

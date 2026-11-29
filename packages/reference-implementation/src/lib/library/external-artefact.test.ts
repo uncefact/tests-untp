@@ -458,6 +458,46 @@ describe('captureExternalDetails', () => {
     );
   });
 
+  it('extracts a v0.7.0 passport as 0.7.0 when a tenant extension context sits under a /0.8.0/ path', () => {
+    // Fails if registering the 0.8.0 bridge makes this passport ambiguous,
+    // which would record it EXTRACTION_FAILED instead of extracting it.
+    const result = captureExternalDetails(
+      decoded(
+        dppPayload({
+          '@context': [
+            VC_CONTEXT,
+            'https://vocabulary.uncefact.org/untp/0.7.0/context/',
+            'https://example.com/tenant/0.8.0/ext.jsonld',
+          ],
+          credentialSubject: { type: ['Product'], id: 'https://example.com/product/1', name: 'Merino batch' },
+        }),
+      ),
+    );
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.7.0');
+    expect(result.capture.fields?.subjectName).toBe('Merino batch');
+  });
+
+  it('extracts a v1 passport as 0.8.0 from its canonical 0.8.0 context', () => {
+    // Fails if registration cannot reach the 0.8.0 bridge, which would record
+    // a v1 passport EXTRACTION_FAILED instead of extracting it.
+    const result = captureExternalDetails(
+      decoded(
+        dppPayload({
+          '@context': [VC_CONTEXT, 'https://vocabulary.uncefact.org/untp/0.8.0/context/'],
+          credentialSubject: { type: ['Product'], id: 'https://example.com/product/2', name: 'Battery pack' },
+        }),
+      ),
+    );
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.8.0');
+    expect(result.capture.fields?.subjectName).toBe('Battery pack');
+  });
+
   it('fails when the @context names two registered versions', () => {
     const result = captureExternalDetails(decoded(dppPayload({ '@context': [DPP_060_CONTEXT, DPP_061_CONTEXT] })));
 

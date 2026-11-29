@@ -3,6 +3,7 @@ import type { IDataModelBridge } from './types.js';
 import { dppV060Spec } from './data-models/dpp/versions/v060/index.js';
 import { dppV061Spec } from './data-models/dpp/versions/v061/index.js';
 import { dppV070Spec } from './data-models/dpp/versions/v070/index.js';
+import { dppV080Spec } from './data-models/dpp/versions/v080/index.js';
 import { dccV060Spec } from './data-models/dcc/versions/v060/index.js';
 import { dccV061Spec } from './data-models/dcc/versions/v061/index.js';
 import { dccV070Spec } from './data-models/dcc/versions/v070/index.js';
@@ -21,6 +22,7 @@ const registry: Record<string, Record<string, IDataModelBridge>> = {
     '0.6.0': makeBridge(dppV060Spec),
     '0.6.1': makeBridge(dppV061Spec),
     '0.7.0': makeBridge(dppV070Spec),
+    '0.8.0': makeBridge(dppV080Spec),
   },
   DigitalConformityCredential: {
     '0.6.0': makeBridge(dccV060Spec),
