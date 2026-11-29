@@ -1,4 +1,6 @@
 import { jest } from '@jest/globals';
+import { readFile } from 'node:fs/promises';
+import { bundledSchema } from '../bundle/public.js';
 import { ResolverHttpError, ResolverInvalidJsonError } from '../resolvers/errors.js';
 import {
   SchemaCompilationFailedError,
@@ -223,6 +225,34 @@ describe('validateAgainstSchemas', () => {
       );
 
       await expect(validateAgainstSchemas({}, [NAME_SCHEMA], loader)).rejects.toBeInstanceOf(SchemaValidationError);
+    });
+  });
+
+  describe('the bundled 0.8.0 passport schema against the upstream sample', () => {
+    // The fixture is the specification's own sample passport for 0.8.0
+    // (see validate-jsonld.context-cache.test.ts for its source commit).
+    let schema: object;
+    let sample: Record<string, unknown>;
+
+    beforeAll(async () => {
+      schema = (await bundledSchema('DigitalProductPassport', '0.8.0')) as object;
+      sample = JSON.parse(
+        await readFile(new URL('./__fixtures__/DigitalProductPassport_battery_instance.json', import.meta.url), 'utf8'),
+      ) as Record<string, unknown>;
+    });
+
+    it('accepts the sample', async () => {
+      // Protects: a v1 passport shaped as the specification publishes it passes
+      // schema validation against the bundled schema, which compiles under Ajv.
+      await expect(validateAgainstSchemas(sample, [schema], loader)).resolves.toBeUndefined();
+    });
+
+    it('refuses the sample with a number as its issuer', async () => {
+      // Protects: the bundled schema constrains the issuer, so the passing case above is not a schema that accepts anything.
+      await expect(validateAgainstSchemas({ ...sample, issuer: 5 }, [schema], loader)).rejects.toMatchObject({
+        name: 'SchemaPayloadError',
+        failures: expect.arrayContaining([expect.objectContaining({ pointer: '/issuer' })]),
+      });
     });
   });
 });

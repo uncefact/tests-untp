@@ -9,10 +9,18 @@ import { join } from 'node:path';
 
 type Script = {
   main: (argv?: string[], deps?: { fetchImpl: typeof fetch }) => Promise<void>;
-  ARTEFACTS: { file: string; source: string }[];
+  ARTEFACTS: { file: string; source: string; specPath?: string; driftRef?: string }[];
 };
 const scriptUrl = new URL('../../scripts/refresh-artefacts.mjs', import.meta.url).href;
 const packageRoot = new URL('../../', import.meta.url).pathname;
+const SPEC_API = 'https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository';
+const MAIN_SHA = 'feedfacefeedfacefeedfacefeedfacefeedface';
+const PIN = '4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300';
+/** Where the stubbed spec repository serves a file on `main`, read at the commit `main` resolved to. */
+const atMain = (specPath: string) => `${SPEC_API}/files/${encodeURIComponent(specPath)}/raw?ref=${MAIN_SHA}`;
+/** A GitLab API 404 carrying the given error message, as the API sends it. */
+const gitlab404 = (message: string) =>
+  new Response(JSON.stringify({ message }), { status: 404, headers: { 'content-type': 'application/json' } });
 
 describe('refresh-artefacts main', () => {
   let root: string;
@@ -20,6 +28,7 @@ describe('refresh-artefacts main', () => {
   let exit: jest.SpiedFunction<typeof process.exit>;
   let stubbed: Map<string, string>;
   let fetchImpl: typeof fetch;
+  let requested: string[];
   const run = (argv: string[]) => script.main(argv, { fetchImpl });
 
   beforeAll(async () => {
@@ -41,14 +50,21 @@ describe('refresh-artefacts main', () => {
     await cp(join(packageRoot, 'artefacts'), join(root, 'artefacts'), { recursive: true });
     await cp(join(packageRoot, 'src', 'bundle'), join(root, 'src', 'bundle'), { recursive: true });
     // Serve every source from the bundled copy on disk, so "published" equals "bundled".
+    // `main` resolves to MAIN_SHA and holds the same files as the pin.
     stubbed = new Map();
-    for (const { file, source } of script.ARTEFACTS) {
-      stubbed.set(source, await readFile(join(packageRoot, 'artefacts', file), 'utf8'));
+    for (const { file, source, specPath } of script.ARTEFACTS) {
+      const body = await readFile(join(packageRoot, 'artefacts', file), 'utf8');
+      stubbed.set(source, body);
+      if (specPath) stubbed.set(atMain(specPath), body);
     }
+    stubbed.set(`${SPEC_API}/commits/main`, JSON.stringify({ id: MAIN_SHA }));
+    requested = [];
     fetchImpl = (async (url: string | URL | Request) => {
+      requested.push(String(url));
       const body = stubbed.get(String(url));
+      // An unknown URL answers as GitLab does for a path the commit does not have.
       return body === undefined
-        ? new Response('missing', { status: 404 })
+        ? gitlab404('404 File Not Found')
         : new Response(body, { status: 200, headers: { 'content-type': 'application/json' } });
     }) as unknown as typeof fetch;
     exit = jest.spyOn(process, 'exit').mockImplementation(((code?: number) => {
@@ -111,5 +127,130 @@ describe('refresh-artefacts main', () => {
 
   it('rejects --check together with --force', async () => {
     await expect(run(['--check', '--force'])).rejects.toThrow('exit 1');
+  });
+
+  describe('pinned pre-release drift against main', () => {
+    const dpp = () => script.ARTEFACTS.find((a) => a.file === 'schema/untp/0.8.0/dpp.json')!;
+    const refused = () =>
+      (console.error as jest.Mock).mock.calls
+        .map((c) => String(c[0]))
+        .filter((line) => line.includes('Refresh refused'))
+        .join('\n');
+
+    it('pins every 0.8.0 source to the full commit and checks it against main, and 0.7.0 to its tag', () => {
+      // Protects: the bundle stays on the reviewed pin. A source that moved to
+      // `ref=main` would silently bundle whatever upstream merged last.
+      const v080 = script.ARTEFACTS.filter((a) => a.file.includes('/0.8.0/'));
+      expect(v080.map((a) => a.file).sort()).toEqual(
+        [
+          'context/untp/0.8.0/untp.json',
+          ...['cvc', 'dcc', 'dfr', 'dia', 'dpp', 'dte', 'linkset'].map((s) => `schema/untp/0.8.0/${s}.json`),
+        ].sort(),
+      );
+      for (const entry of v080) {
+        expect(entry.source).toMatch(new RegExp(`\\?ref=${PIN}$`));
+        expect(entry.driftRef).toBe('main');
+      }
+      for (const entry of script.ARTEFACTS.filter((a) => a.file.includes('/0.7.0/'))) {
+        expect(entry.source).toMatch(/\?ref=v0\.7\.0$/);
+        expect(entry.driftRef).toBeUndefined();
+      }
+    });
+
+    it('--check reads every pinned entry at the one commit main resolved to and prints it', async () => {
+      // Protects: the operator can tell which upstream commit the drift report describes.
+      await run(['--check']);
+      expect(exit).not.toHaveBeenCalled();
+      const logged = (console.log as jest.Mock).mock.calls.map((c) => String(c[0])).join('\n');
+      expect(logged).toContain(`with main at ${MAIN_SHA}`);
+      expect(requested.filter((u) => u.startsWith(`${SPEC_API}/files/`) && u.endsWith(`ref=${MAIN_SHA}`))).toHaveLength(
+        8,
+      );
+      expect(requested.filter((u) => u.endsWith('ref=main'))).toEqual([]);
+    });
+
+    it('--check fails naming the 0.8.0 artefact that changed on main, with a re-pin message, and leaves 0.7.0 alone', async () => {
+      // Protects: an upstream change after the pin reaches the operator instead of passing the scheduled check.
+      stubbed.set(atMain(dpp().specPath!), JSON.stringify({ title: 'changed upstream' }));
+      await expect(run(['--check'])).rejects.toThrow('exit 1');
+      const report = refused();
+      expect(report).toContain('schema/untp/0.8.0/dpp.json');
+      expect(report).toContain('re-pin');
+      expect(report).not.toContain('0.7.0');
+      expect(report.match(/^\s+- /gm)).toHaveLength(1);
+    });
+
+    it('--check reports a file missing on main as drift, not as a crash', async () => {
+      // Protects: a renamed upstream folder (the release cut) reads as "re-pin", which is the action it needs.
+      stubbed.delete(atMain(dpp().specPath!));
+      await expect(run(['--check'])).rejects.toThrow('exit 1');
+      const report = refused();
+      expect(report).toContain('schema/untp/0.8.0/dpp.json');
+      expect(report).toMatch(/is not on main .*re-pin/);
+      expect(report).not.toContain('fetch failed');
+    });
+
+    it('--check reports a 5xx or a transport failure on main as a fetch failure, not as drift', async () => {
+      // Protects: an upstream outage is not mistaken for a change that needs a re-pin, and still fails the check.
+      const base = fetchImpl;
+      const contextPath = script.ARTEFACTS.find((a) => a.file === 'context/untp/0.8.0/untp.json')!.specPath!;
+      fetchImpl = (async (url: string | URL | Request) => {
+        if (String(url) === atMain(dpp().specPath!)) return new Response('busy', { status: 503 });
+        if (String(url) === atMain(contextPath)) throw new TypeError('fetch failed');
+        return base(url);
+      }) as typeof fetch;
+      await expect(run(['--check'])).rejects.toThrow('exit 1');
+      const report = refused();
+      expect(report).toMatch(/schema\/untp\/0\.8\.0\/dpp\.json: fetch failed .*answered 503/);
+      expect(report).toMatch(/context\/untp\/0\.8\.0\/untp\.json: fetch failed/);
+      expect(report).not.toContain('re-pin');
+    });
+
+    it.each([
+      [
+        'GitLab answers 404 Commit Not Found',
+        () => gitlab404('404 Commit Not Found'),
+        /answered 404 \(404 Commit Not Found\)/,
+      ],
+      [
+        'the 404 body is not a GitLab file-level not found',
+        () => new Response('<html>gone</html>', { status: 404 }),
+        /answered 404/,
+      ],
+    ])('--check reports a 404 on main as a fetch failure, not as drift, when %s', async (_case, respond, detail) => {
+      // Protects: a degraded host that answers 404 after main resolved is not
+      // reported as "re-pin", and the check still fails.
+      const base = fetchImpl;
+      fetchImpl = (async (url: string | URL | Request) =>
+        String(url) === atMain(dpp().specPath!) ? respond() : base(url)) as typeof fetch;
+      await expect(run(['--check'])).rejects.toThrow('exit 1');
+      const report = refused();
+      expect(report).toMatch(/schema\/untp\/0\.8\.0\/dpp\.json: fetch failed comparing with main/);
+      expect(report).toMatch(detail);
+      expect(report).toContain('drift was not checked');
+      expect(report).not.toContain('re-pin');
+      expect(report).not.toContain('is not on main');
+    });
+
+    it('--check fails when main cannot be resolved to a commit', async () => {
+      // Protects: a drift check that could not run never reports success.
+      stubbed.delete(`${SPEC_API}/commits/main`);
+      await expect(run(['--check'])).rejects.toThrow('exit 1');
+      expect(refused()).toMatch(/could not resolve main to a commit/);
+    });
+
+    it('a refresh never contacts main and writes from the pin', async () => {
+      // Protects: the bundled bytes always come from the reviewed pin, whatever main holds.
+      stubbed.set(atMain(dpp().specPath!), JSON.stringify({ title: 'changed upstream' }));
+      await rm(join(root, 'artefacts', 'schema', 'untp', '0.8.0', 'dpp.json'));
+      await run([]);
+      expect(exit).not.toHaveBeenCalled();
+      expect(
+        requested.filter((u) => u.includes('/commits/') || u.includes(`ref=${MAIN_SHA}`) || u.endsWith('ref=main')),
+      ).toEqual([]);
+      expect(await readFile(join(root, 'artefacts', 'schema', 'untp', '0.8.0', 'dpp.json'), 'utf8')).toBe(
+        await readFile(join(packageRoot, 'artefacts', 'schema', 'untp', '0.8.0', 'dpp.json'), 'utf8'),
+      );
+    });
   });
 });

@@ -80,6 +80,18 @@ describe('bundle integrity', () => {
     expect(JSON.stringify(canonicalise({ '2': 'two', '10': 'ten' }))).toBe('{"2":"two","10":"ten"}');
   });
 
+  it('records the pinned spec commit as the source of every 0.8.0 artefact', async () => {
+    // Protects: the shipped manifest says which upstream commit the v1 copies came from,
+    // so a copy refreshed from a moving branch would show here.
+    const { readFile } = await import('node:fs/promises');
+    const manifest = JSON.parse(await readFile(new URL('../../artefacts/manifest.json', import.meta.url), 'utf8')) as {
+      artefacts: { file: string; source: string }[];
+    };
+    const v080 = manifest.artefacts.filter(({ file }) => file.includes('/0.8.0/'));
+    expect(v080).toHaveLength(8);
+    for (const { source } of v080) expect(source).toMatch(/\?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300$/);
+  });
+
   it('serves every artefact with the content hash the manifest records', async () => {
     const { readFile } = await import('node:fs/promises');
     const { createHash } = await import('node:crypto');

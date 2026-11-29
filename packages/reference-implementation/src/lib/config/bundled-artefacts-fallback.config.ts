@@ -1,9 +1,9 @@
 /**
  * BUNDLED_ARTEFACTS_FALLBACK controls whether a bundled UNTP or VCDM schema
  * or context stands in when its fetch from the publishing host fails (see
- * uncefact/tests-untp#1006). On by default, because the artefacts are
- * immutable once published and an outage at their host should not fail
- * issuance. `false` restores the previous behaviour, where every fetch
+ * uncefact/tests-untp#1006). On by default, because released artefacts do not
+ * change, the pre-release 0.8.0 entries are pinned to one commit, and an
+ * outage at their host should not fail issuance. `false` restores the previous behaviour, where every fetch
  * failure is reported to the caller. Unset or blank means on; any value other
  * than `true` or `false` throws, surfaced at process boot
  * (instrumentation.node.ts), so a typo fails the container start instead of

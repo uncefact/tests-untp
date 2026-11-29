@@ -61,6 +61,54 @@
       "sha256": "3c0f6d7e6fdd4e54fc167c98a8ae232739c582fab845522bf81e7c67c881714f"
     },
     {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json",
+      "file": "schema/untp/0.8.0/dpp.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdpp%2FDigitalProductPassport.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "ebc78eaa853b988c99e50bdbbe90e8ce008313bc99ff07440adff5b2a3597976"
+    },
+    {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/dcc/ConformityCredential.json",
+      "file": "schema/untp/0.8.0/dcc.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdcc%2FConformityCredential.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "565959d514c343d773c0478c7591c613be4ec38cdb81b6a3a99bea16a7497f87"
+    },
+    {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/dfr/DigitalFacilityRecord.json",
+      "file": "schema/untp/0.8.0/dfr.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdfr%2FDigitalFacilityRecord.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "f4de2b767f81b8c52aeaea6b2d973409b66ed412fab0957d8134bfd3cdd4eced"
+    },
+    {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/dia/DigitalIdentityAnchor.json",
+      "file": "schema/untp/0.8.0/dia.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdia%2FDigitalIdentityAnchor.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "836292f0497c0a2ccd8e8ec3924c3260b6913a1bec0115b46341836e016285cd"
+    },
+    {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/dte/DigitalTraceabilityEvent.json",
+      "file": "schema/untp/0.8.0/dte.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fdte%2FDigitalTraceabilityEvent.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "b659ccdc9a56004999d0cc5820b93cf525acaf972bc8493516dbc8335a5072a6"
+    },
+    {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/cvc/ConformityScheme.json",
+      "file": "schema/untp/0.8.0/cvc.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fcvc%2FConformityScheme.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "619e494d25df3fc4e3b7416323f1d6557a0038bf65b47376cff77faae9bf0dcf"
+    },
+    {
+      "url": "https://untp.unece.org/artefacts/schema/v0.8.0/idr/LinksetSchema.json",
+      "file": "schema/untp/0.8.0/linkset.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fschema%2Fv0.8.0%2Fidr%2FLinksetSchema.json/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "f7f461dcfaf70018fd2b31e0272cb4f6558373c080ec64e7af101c11e8382cd8"
+    },
+    {
+      "url": "https://vocabulary.uncefact.org/untp/0.8.0/context/",
+      "file": "context/untp/0.8.0/untp.json",
+      "source": "https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/files/artefacts%2Fcontexts%2Fv0.8.0%2Funtp-context.jsonld/raw?ref=4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300",
+      "sha256": "8dd13a0f5c6629e24f4c1601f04a447e4a988119604061e12fc3cf85dcd5459f"
+    },
+    {
       "url": "https://test.uncefact.org/vocabulary/untp/dpp/untp-dpp-schema-0.6.0.json",
       "file": "schema/untp/0.6.0/dpp.json",
       "source": "https://test.uncefact.org/vocabulary/untp/dpp/untp-dpp-schema-0.6.0.json",

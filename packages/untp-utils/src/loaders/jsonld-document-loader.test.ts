@@ -1,4 +1,4 @@
-import { ResolverNetworkError } from '../resolvers/errors.js';
+import { ResolverHttpError, ResolverNetworkError } from '../resolvers/errors.js';
 import { ResolutionFailedError } from '../node/errors.js';
 import { createInMemoryTtlCache } from '../cache/in-memory-ttl-cache.js';
 import { jest } from '@jest/globals';
@@ -122,6 +122,21 @@ describe('createJsonLdDocumentLoader bundled fallback', () => {
     expect(result.documentUrl).toBe(CONTEXT_URL);
     expect(Object.keys(result.document as object)).toContain('@context');
     expect(onBundledFallback).toHaveBeenCalledWith({ url: CONTEXT_URL, cause: expect.any(Error) });
+  });
+
+  it('serves the bundled v1 (0.8.0) context when its host answers 403', async () => {
+    // Protects: a v1 credential still expands while vocabulary.uncefact.org refuses the 0.8.0 context.
+    const v080 = 'https://vocabulary.uncefact.org/untp/0.8.0/context/';
+    resolveJsonDocument.mockRejectedValue(new ResolverHttpError(v080, 403) as never);
+    const onBundledFallback = jest.fn();
+    const result = await createJsonLdDocumentLoader({ onBundledFallback })(v080);
+    expect(result.documentUrl).toBe(v080);
+    // RecognizedEntityCredential is defined by the 0.8.0 context and not by 0.7.0,
+    // so this fails if the 0.7.0 context were served for the 0.8.0 address.
+    expect((result.document as { '@context': Record<string, unknown> })['@context']).toHaveProperty(
+      'RecognizedEntityCredential',
+    );
+    expect(onBundledFallback).toHaveBeenCalledWith({ url: v080, cause: expect.any(ResolverHttpError) });
   });
 
   it('rethrows for a context the bundle does not carry', async () => {
