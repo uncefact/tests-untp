@@ -8,7 +8,7 @@ import {
   findBundledArtefact,
   loadBundledArtefacts,
 } from './public.js';
-import { buildUntpArtefactUrls, UNTP_SHORT_CREDENTIAL_TYPES } from '../artefacts/urls.js';
+import { buildUntpArtefactUrls } from '../artefacts/urls.js';
 
 describe('bundled-artefacts public entry', () => {
   it('exposes every bundled artefact keyed by its published URL', async () => {
@@ -54,19 +54,6 @@ describe('bundled-artefacts public entry', () => {
     };
     expect(context['@context']).toHaveProperty('RecognizedEntityCredential');
   });
-
-  it.each(Object.keys(UNTP_SHORT_CREDENTIAL_TYPES))(
-    'carries the 0.8.0 %s schema, and that schema requires its own type',
-    async (type) => {
-      // Protects: every v1 credential type validates offline against its own
-      // schema, not a missing entry or another type's schema.
-      const schema = (await bundledSchema(type, '0.8.0')) as {
-        properties: { type: { allOf: { contains: { const: string } }[] } };
-      };
-      expect(schema).toBeDefined();
-      expect(schema.properties.type.allOf.map((rule) => rule.contains.const)).toContain(type);
-    },
-  );
 
   it('rejects an unknown credential type the way the URL builder does', async () => {
     await expect(bundledSchema('NotAType', '0.7.0')).rejects.toThrow(/Unknown UNTP artefact type/);

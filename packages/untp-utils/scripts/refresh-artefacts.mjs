@@ -24,7 +24,7 @@
  *   --check   dry run: fetch and compare only, report what a refresh would add or
  *             refuse, write nothing, exit 1 on any difference or missing copy;
  *             also compares each pinned pre-release entry with its `driftRef`
- *             and exits 1 when it differs, is missing there, or cannot be fetched.
+ *             and exits 1 when it differs, answers 404 there, or cannot be fetched.
  *             Only --check contacts the `driftRef`; a refresh writes from the pin.
  *   --force   overwrite bundled copies that differ (after investigating)
  */
@@ -41,8 +41,6 @@ const LEGACY_BASE = 'https://test.uncefact.org/vocabulary/untp';
 
 const GITLAB_COMMITS =
   'https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/commits';
-/** The error message GitLab's API gives when the commit exists but has no file at that path. */
-const GITLAB_FILE_NOT_FOUND = '404 File Not Found';
 
 const gitlabRaw = (path, ref) => `${GITLAB}/${encodeURIComponent(path)}/raw?ref=${ref}`;
 
@@ -152,21 +150,7 @@ async function fetchJson(url, fetchImpl = globalThis.fetch) {
   } catch (cause) {
     throw new Error(`${url}: could not be fetched (${cause?.cause?.code ?? cause?.message ?? cause})`, { cause });
   }
-  if (!res.ok) {
-    // GitLab's API answers errors with `{"message": "..."}`; keep it so a
-    // caller can tell which kind of 404 this is.
-    let message;
-    try {
-      message = (await res.json())?.message;
-    } catch {
-      message = undefined;
-    }
-    const detail = typeof message === 'string' ? ` (${message})` : '';
-    throw Object.assign(new Error(`${url} answered ${res.status}${detail}`), {
-      status: res.status,
-      apiMessage: message,
-    });
-  }
+  if (!res.ok) throw Object.assign(new Error(`${url} answered ${res.status}`), { status: res.status });
   try {
     return await res.json();
   } catch (cause) {
@@ -258,14 +242,12 @@ async function writeBundleModules(entries) {
  * branch. The branch is resolved to one commit first, so every entry is read
  * at the same point and the report names it. The comparison is with the copy
  * at the pin, so a difference means upstream moved on since the pin. A file
- * missing on the branch is drift too, because a renamed folder is the usual
- * way a release moves its files. Only GitLab's file-level not found (404 with
- * the message `404 File Not Found`) counts as missing: a degraded host also
- * answers 404 (for example `404 Commit Not Found`), so any other 404, like
- * any other failure to fetch, is reported as a fetch failure, since it says
- * nothing about drift.
+ * read that answers 404 is reported for review too: a renamed folder is the
+ * usual way a release moves its files, but a degraded host can also answer
+ * 404, so the line names both causes. Any other failure to fetch is reported
+ * as a fetch failure, since it says nothing about drift.
  *
- * @returns One problem line per entry that differs, is missing or could not be compared.
+ * @returns One problem line per entry that differs, answers 404 or could not be compared.
  */
 async function compareWithDriftRef(entries, fetchImpl) {
   const problems = [];
@@ -289,10 +271,10 @@ async function compareWithDriftRef(entries, fetchImpl) {
             `${entry.file}: ${entry.specPath} on ${driftRef} (${sha}) differs from the pinned copy; review the change and re-pin`,
           );
       } catch (err) {
-        if (err.status === 404 && err.apiMessage === GITLAB_FILE_NOT_FOUND) {
-          outcome = 'not on ref';
+        if (err.status === 404) {
+          outcome = 'answered 404';
           problems.push(
-            `${entry.file}: ${entry.specPath} is not on ${driftRef} (${sha}); the file may have moved, review and re-pin`,
+            `${entry.file}: ${entry.specPath} answered 404 on ${driftRef} (${sha}); the file may have moved or the host may be degraded, review before re-pinning`,
           );
         } else {
           outcome = 'fetch failed';
