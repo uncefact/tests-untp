@@ -79,9 +79,9 @@ The CI job checks the app logs for the deprecation warning emitted for each v0.4
 
 ### Bundled artefact drift
 
-The nightly workflow and `workflow_dispatch` run install, build, and `artefacts:check` for `@uncefact/untp-utils`. The check fetches each upstream copy, compares it with the bundle, names any differing artefact, and writes nothing.
+The nightly workflow and `workflow_dispatch` run install, build, and `artefacts:check` for `@uncefact/untp-utils`. The check fetches each upstream copy, compares it with the bundle, names any differing artefact, and writes nothing. It also compares each 0.8.0 artefact, which is bundled from a pinned commit, with the same file on the specification's `main` branch.
 
-When the check fails, review the named upstream change first. Run `artefacts:refresh` in a PR to update the bundle after that review. Do not run `artefacts:refresh` in CI.
+When the check fails, review the named upstream change first. Run `artefacts:refresh` in a PR to update the bundle after that review. A 0.8.0 difference from `main` is not fixed by a refresh, which always writes from the pin: follow the re-pin steps in the `@uncefact/untp-utils` README. Do not run `artefacts:refresh` in CI.
 
 ### Closed mode (local)
 

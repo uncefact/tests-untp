@@ -5,8 +5,8 @@
  * The loaders use these copies as a fallback when a fetch fails; a consumer
  * can also read them directly, for example to validate against a schema
  * without any network access. Keyed by the URL the artefact is published at,
- * which is the URL a credential or link set references. The bundle is around
- * a megabyte and loads on first use, not at import.
+ * which is the URL a credential or link set references. The bundle is under
+ * two megabytes and loads on first use, not at import.
  */
 import { findBundledArtefact } from './lookup.js';
 

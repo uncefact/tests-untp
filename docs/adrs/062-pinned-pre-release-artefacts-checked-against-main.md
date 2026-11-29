@@ -25,7 +25,7 @@ With no tag, there is no immutable source to read 0.8.0 from. Reading `main` dir
 - The scheduled drift check can now fail because upstream changed `main`, not because the bundle is wrong. Its message says "re-pin", so the operator can tell this apart from a damaged bundle.
 - The check depends on the specification repository being reachable for one more request per run, the resolution of `main`. A failure there fails the check as a fetch failure.
 - For 0.8.0, the published documentation no longer says that bundled artefacts are immutable. The operations page now says the 0.8.0 copies come from a pinned commit and can lag behind upstream.
-- Credentials issued while the pin is behind `main` are validated against the pinned files. Whether they keep verifying after #1238 is settled in that issue.
+- Credentials issued while the pin is behind `main` are validated against the pinned files whenever the bundled copy is the one served. The loaders try the publishing host first, so a file the host delivers is used as the host serves it, and the drift check does not compare the pin with the host. Whether they keep verifying after #1238 is settled in that issue.
 
 ## Alternatives Considered
 
