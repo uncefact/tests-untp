@@ -20,6 +20,8 @@ Each UNTP core data model type and version has a corresponding bridge that expos
 | `extractConformityClaim` | Credential subject → Conformity claim | Extracts the conformity claim for CVC validation. Returns `null` for credential types that carry no conformity claim |
 | `extractConformityClaimWithProvenance` | Credential subject → Conformity claim + source map | Same as `extractConformityClaim`, plus a map from each claim value back to the subject path it came from, so a validation warning can point at the submitted credential |
 
+A version registered for extraction only, such as the Digital Product Passport `0.8.0`, does not build a subject: its `buildSubject` throws `SubjectBuildingNotSupportedError` (see [Extract-only versions](./adding-a-bridge#extract-only-versions)).
+
 These are synchronous, stateless functions — they receive data in and return data out, with no configuration or side effects.
 
 ### Population

@@ -4,6 +4,8 @@
 // The seed imports the same untp-utils subpath and runs under the same loader.
 import { listRegisteredVersions } from '@uncefact/untp-ri-services/data-model-bridges';
 import { buildUntpArtefactUrls } from '@uncefact/untp-utils/artefacts';
+// Loads only the address helpers; the artefact bundle behind this subpath loads on first lookup, not at import.
+import { normaliseArtefactUrl } from '@uncefact/untp-utils/bundled-artefacts';
 
 /**
  * The versions the path-segment rule still reads, because stored credentials in them rely on it.
@@ -19,11 +21,14 @@ const PATH_SEGMENT_VERSIONS: readonly string[] = ['0.6.0', '0.6.1', '0.7.0'];
  *
  * The rule, in order:
  *
- * 1. A context URL equal to a registered version's canonical core context
- *    address (`buildUntpArtefactUrls(type, version).contextUrl`), with one
- *    trailing slash ignored on both sides, names that version. When any
- *    registered version is named this way, exactly those versions are
- *    returned.
+ * 1. A context URL names a registered version when it equals that version's
+ *    canonical core context address
+ *    (`buildUntpArtefactUrls(type, version).contextUrl`) after both pass
+ *    through `normaliseArtefactUrl`. That ignores the host's letter case, a
+ *    fragment and any trailing slashes, and keeps a query string, so an
+ *    address with a query is not a canonical address. A string that is not
+ *    a URL is compared with its trailing slashes removed. When any registered
+ *    version is named this way, exactly those versions are returned.
  * 2. Otherwise a version among 0.6.0, 0.6.1 and 0.7.0 matches when it appears
  *    as a complete path segment of a context URL, so `0.6.0` never matches a
  *    `0.6.1` context. Versions registered after 0.7.0 are recognised by their
@@ -48,10 +53,10 @@ export function versionsMatchingContext(credentialType: string, context: unknown
   );
 }
 
-/** Whether `url` is the canonical core context address of `version`, ignoring one trailing slash on either side. */
+/** Whether `url` is the canonical core context address of `version` under `normaliseArtefactUrl`'s rule. */
 function isCanonicalContextAddress(url: string, credentialType: string, version: string): boolean {
   const canonical = buildUntpArtefactUrls(credentialType, version).contextUrl;
-  return url.replace(/\/$/, '') === canonical.replace(/\/$/, '');
+  return normaliseArtefactUrl(url) === normaliseArtefactUrl(canonical);
 }
 
 function contextUrls(context: unknown): string[] {
