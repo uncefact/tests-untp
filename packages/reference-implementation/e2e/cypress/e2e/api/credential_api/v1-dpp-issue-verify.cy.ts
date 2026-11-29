@@ -64,6 +64,15 @@ function renderedTemplate() {
     });
 }
 
+/**
+ * The credential summary rows, which the verify page renders only after the
+ * credential verified. Waits as long as verification may take.
+ */
+function expectVerifiedCredentialRows(validFrom: string) {
+  cy.contains('li', 'Type', { timeout: 60000 }).should('be.visible').and('contain.text', 'DigitalProductPassport');
+  cy.contains('li', 'Valid from').should('be.visible').and('contain.text', validFrom.slice(0, 10));
+}
+
 function expectNoTemplateContent() {
   cy.get('[data-testid="rendered-template"]').should('not.exist');
   cy.contains(PRODUCT_NAME).should('not.exist');
@@ -178,10 +187,7 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
 
   it('verifies and renders the passport with the v1 template', () => {
     openVerifyPage(verifyUrl(passport.storageUri, passport.digestMultibase));
-    cy.wait('@verify', { timeout: 60000 }).its('response.body.verified').should('eq', true);
-
-    cy.contains('li', 'Type').should('be.visible').and('contain.text', 'DigitalProductPassport');
-    cy.contains('li', 'Valid from').should('be.visible').and('contain.text', VALID_FROM.slice(0, 10));
+    expectVerifiedCredentialRows(VALID_FROM);
 
     renderedTemplate().within(() => {
       cy.contains(PRODUCT_NAME).should('be.visible');
@@ -219,7 +225,7 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
       delete material!.hazardous;
     }).then((issued) => {
       openVerifyPage(verifyUrl(issued.storageUri, issued.digestMultibase));
-      cy.wait('@verify', { timeout: 60000 }).its('response.body.verified').should('eq', true);
+      expectVerifiedCredentialRows(VALID_FROM);
       renderedTemplate().within(() => {
         cy.contains('article', MATERIAL_WITHOUT_FLAG).within(() => {
           cy.get('[class~="untp-flag-"]').should('exist').and('not.be.visible');
@@ -235,7 +241,7 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
       payload.renderMethod = [{ ...renderMethod, digestMultibase: OTHER_VALID_DIGEST }];
     }).then((issued) => {
       openVerifyPage(verifyUrl(issued.storageUri, issued.digestMultibase));
-      cy.wait('@verify', { timeout: 60000 }).its('response.body.verified').should('eq', true);
+      expectVerifiedCredentialRows(VALID_FROM);
       renderedTemplate().should('contain.text', 'Error: Template hash does not match the provided digest');
       cy.get('[data-testid="rendered-template"]').should('not.contain.text', PRODUCT_NAME);
     });
@@ -265,6 +271,8 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
       }).then((storeResponse) => {
         expect(storeResponse.status).to.be.within(200, 299);
         storedObjects.push({ bucket, id });
+        // The link names an object stored just above under a fresh id, so no
+        // earlier page load can have asked the verify endpoint about it.
         openVerifyPage(verifyUrl(storeResponse.body.uri, storeResponse.body.digestMultibase));
         cy.wait('@verify', { timeout: 60000 }).then(({ response }) => {
           expect(response?.statusCode, 'reaches signature verification').to.eq(200);
@@ -289,6 +297,10 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
         body: { value: true },
       }).then((revokeResponse) => {
         expect(revokeResponse.status).to.eq(200);
+        // Earlier tests open this same link while the passport is still valid.
+        // The verify page asks the endpoint on every load, and a reply from
+        // before the revocation says verified, so asserting on this reply's
+        // body (not only that a request happened) proves the page asked again.
         openVerifyPage(verifyUrl(passport.storageUri, passport.digestMultibase));
         cy.wait('@verify', { timeout: 60000 }).then(({ response }) => {
           expect(response?.body.verified).to.eq(false);

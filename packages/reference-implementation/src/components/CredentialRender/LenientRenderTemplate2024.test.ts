@@ -59,7 +59,8 @@ describe('LenientRenderTemplate2024.extractData', () => {
   });
 
   it('reads the hosted template url from a v1 render method, which expands it under schema.org', () => {
-    // A v1 RenderTemplate2024 render method expanded by jsonld 8.3.3 against
+    // A v1 RenderTemplate2024 render method expanded by
+    // @digitalcredentials/jsonld 9.0.0, the renderer's JSON-LD library, against
     // the UNTP 0.8.0 context (spec commit 4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300)
     // and the VCDM 2 context, captured verbatim.
     const expandedV1RenderMethod = {
