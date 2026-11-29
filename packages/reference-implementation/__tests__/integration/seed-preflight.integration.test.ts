@@ -502,9 +502,9 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
 
       expect(summary.categoriesPartial).toContain('renderTemplates');
       expect(summary.categoriesSeeded).not.toContain('renderTemplates');
-      // 14 of the 15 core data models' templates are still missing; only
+      // 15 of the 16 core data models' templates are still missing; only
       // the one this test made "exist" is absent from the skipped list.
-      expect(summary.partialDetails.renderTemplates.length).toBe(14);
+      expect(summary.partialDetails.renderTemplates.length).toBe(15);
       expect(
         summary.partialDetails.renderTemplates.some(
           (detail) => detail.includes(targetCredentialType) && detail.includes(targetVersion),

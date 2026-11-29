@@ -66,6 +66,7 @@ import {
 } from '../src/lib/prisma/repositories/service-instance.repository.js';
 import { ServiceInstanceStatusPendingError } from '../src/lib/api/errors.js';
 import { convergeCoreProvenance } from './core-seed-provenance.js';
+import { resolveCoreSeedWebsiteUrl } from './core-seed-website-url.js';
 import {
   runSeedPreflight,
   EXECUTION_CATEGORIES,
@@ -724,6 +725,21 @@ export async function main() {
         shortCode: 'dte',
         templateDir: 'digital_traceability_event',
       },
+      // UNTP v1 before its release is tagged. The released version's row takes
+      // over these ids in place (#1238), because deleting a data model row
+      // cascades to its render templates and to the extensions built on it.
+      // The specification page for this version is not at the computed
+      // address, so the entry sets it.
+      {
+        id: 'cpefyrmx8vbbb1g5qrintx9vf',
+        templateId: 'cotkkftmki4dfaaizo1smcwkx',
+        credentialType: 'DigitalProductPassport',
+        version: '0.8.0',
+        name: 'Digital Product Passport v1 (pre-release)',
+        shortCode: 'dpp',
+        templateDir: 'digital_product_passport',
+        websiteUrl: 'https://untp.unece.org/docs/specification/product-passport/',
+      },
     ];
 
     for (const dm of coreDataModels) {
@@ -737,7 +753,7 @@ export async function main() {
       }
 
       const { schemaUrl, contextUrl } = buildUntpArtefactUrls(dm.credentialType, dm.version);
-      const websiteUrl = buildSpecificationPageUrl(dm.credentialType, dm.version);
+      const websiteUrl = resolveCoreSeedWebsiteUrl(dm);
 
       await prisma.dataModel.create({
         data: {
