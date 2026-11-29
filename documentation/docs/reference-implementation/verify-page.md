@@ -42,6 +42,16 @@ sequenceDiagram
 
 The verified credential is displayed with its type, issuer, and validity start date. The `Valid from` date is rendered as the credential's UTC calendar date in ISO 8601 (`YYYY-MM-DD`); the row is omitted when the credential carries no parseable `validFrom`. The credential itself contains a `renderMethod` property that specifies the template used to render it for human review. Users can switch between the rendered template and the raw JSON data, and download the credential.
 
+## Rendering
+
+The page renders the credential in the browser. To find the template, it expands the credential's JSON-LD, which means loading every context the credential lists.
+
+- The W3C contexts come from copies built into the renderer, before any fetch.
+- Every other context, including the UNTP contexts, is fetched live first. A live answer is used as it is.
+- If the live fetch fails, or has not answered within 10 seconds, the page uses the copy bundled with the reference implementation, when it has one, and logs a warning in the browser console naming the context. A context with no bundled copy behaves as it would without the fallback: a failed fetch fails the render, and a slow fetch is waited on.
+
+This lets a credential that lists a UNTP context render while the vocabulary host is unavailable. The browser fallback does not read the server's `BUNDLED_ARTEFACTS_FALLBACK` setting ([Bundled UNTP Artefacts](./operations/bundled-untp-artefacts.md)), so setting it to `false` turns the fallback off on the server only, not on this page. The page downloads the bundle the first time a live fetch fails or is slow.
+
 ## Verification Link Format
 
 The verify page supports two URL formats for passing credential parameters.

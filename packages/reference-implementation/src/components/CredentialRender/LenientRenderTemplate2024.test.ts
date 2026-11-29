@@ -58,6 +58,27 @@ describe('LenientRenderTemplate2024.extractData', () => {
     expect(subject.extractData(data).url).toBe('https://cdn.example/t.html');
   });
 
+  it('reads the hosted template url from a v1 render method, which expands it under schema.org', () => {
+    // A v1 RenderTemplate2024 render method expanded by jsonld 8.3.3 against
+    // the UNTP 0.8.0 context (spec commit 4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300)
+    // and the VCDM 2 context, captured verbatim.
+    const expandedV1RenderMethod = {
+      'https://w3id.org/security#digestMultibase': [
+        { '@type': 'https://w3id.org/security#multibase', '@value': 'zQmExample' },
+      ],
+      'https://schema.org/encodingFormat': [{ '@value': 'text/html' }],
+      'https://schema.org/name': [{ '@value': 'Product passport' }],
+      '@type': ['https://vocabulary.uncefact.org/untp/RenderTemplate2024'],
+      'https://schema.org/url': [
+        {
+          '@type': 'http://www.w3.org/2001/XMLSchema#anyURI',
+          '@value': 'https://storage.example.com/templates/dpp.html',
+        },
+      ],
+    };
+    expect(subject.extractData(expandedV1RenderMethod).url).toBe('https://storage.example.com/templates/dpp.html');
+  });
+
   it('falls through to the UNTP mediaQuery alias', () => {
     const data = { 'https://vocabulary.uncefact.org/untp/mediaQuery': wrap('@media print {}') };
     expect(subject.extractData(data).mediaQuery).toBe('@media print {}');

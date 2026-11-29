@@ -1,10 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Renderer, WebRenderingTemplate2022, RenderTemplate2024 } from '@uncefact/vckit-renderer';
+import {
+  Renderer,
+  WebRenderingTemplate2022,
+  RenderTemplate2024,
+  defaultDocumentLoader,
+  type DocumentLoader,
+} from '@uncefact/vckit-renderer';
 import { IRenderDocument, UnsignedCredential, VerifiableCredential } from '@uncefact/vckit-core-types';
 import { Box, CircularProgress } from '@mui/material';
 import { convertBase64ToString, computeDigestMultibase } from '../../utils';
+import { createRenderDocumentLoader } from './render-document-loader';
 
 // ---------------------------------------------------------------------------
 // TODO: Move to @uncefact/vckit-renderer upstream.
@@ -39,6 +46,8 @@ export const URL_IRI_ALIASES = [
   'https://www.w3.org/ns/credentials/issuer-dependent#url',
   'https://www.w3.org/2018/credentials#renderMethod#url',
   'https://vocabulary.uncefact.org/untp/url',
+  // UNTP 0.8.0 maps RenderTemplate2024 `url` to schema:url.
+  'https://schema.org/url',
 ];
 
 export const MEDIA_TYPE_IRI_ALIASES = [
@@ -103,6 +112,13 @@ export class LenientRenderTemplate2024 extends RenderTemplate2024 {
 // End of vckit-renderer workarounds
 // ---------------------------------------------------------------------------
 
+// Imported on the first fallback, so the verify page's initial chunk carries
+// none of the bundle lookup.
+async function loadBundledArtefact(url: string) {
+  const bundle = await import('@uncefact/untp-utils/bundled-artefacts');
+  return bundle.findBundledArtefact(url);
+}
+
 /**
  * Rewrites global CSS selectors (body, html) in template <style> tags to
  * target a scoped class, preventing the template CSS from leaking into the
@@ -132,6 +148,10 @@ const CredentialRender = ({ credential }: { credential: VerifiableCredential | U
 
     try {
       const rt2024 = new LenientRenderTemplate2024();
+      const documentLoader: DocumentLoader = createRenderDocumentLoader({
+        live: defaultDocumentLoader,
+        findBundled: loadBundledArtefact,
+      });
       const renderer = new Renderer({
         providers: {
           WebRenderingTemplate2022: new WebRenderingTemplate2022(),
@@ -143,6 +163,7 @@ const CredentialRender = ({ credential }: { credential: VerifiableCredential | U
           'https://vocabulary.uncefact.org/untp/RenderTemplate2024': rt2024,
         },
         defaultProvider: 'RenderTemplate2024',
+        documentLoader,
       });
 
       const { documents }: { documents: IRenderDocument[] } = await renderer.renderCredential({
@@ -170,7 +191,7 @@ const CredentialRender = ({ credential }: { credential: VerifiableCredential | U
       <Box
         data-testid='rendered-template-container'
         sx={{
-          overflowY: 'scroll',
+          overflowY: 'auto',
           margin: '0 auto',
           width: '100%',
         }}
@@ -184,7 +205,7 @@ const CredentialRender = ({ credential }: { credential: VerifiableCredential | U
                   margin: '0 auto',
                   height: '100%',
                   minHeight: '100vh',
-                  overflowY: 'scroll',
+                  overflowY: 'auto',
                   width: '100%',
                   textAlign: 'left',
                 }}
