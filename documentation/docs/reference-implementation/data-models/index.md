@@ -64,7 +64,7 @@ UNTP has not yet tagged its v1 release. Until it does, the Reference Implementat
 | Context | `https://vocabulary.uncefact.org/untp/0.8.0/context/` |
 | Specification page | [Digital Product Passport](https://untp.unece.org/docs/specification/product-passport/), the v1 candidate |
 
-The seed also uploads the v1 default render template and records it as this model's system default. Like every seeded data model, it is created once: a later seed finds the row by its id and leaves its name and addresses as they are, even when a newer release changes them.
+The seed also uploads the v1 default render template and records it as this model's system default. Like every seeded data model, it is created once: a later seed finds the row by its id and leaves its name and addresses as they are, even when a newer release changes them, and the render template is also uploaded once and is not refreshed by a later seed.
 
 When UNTP tags the release, a later version of the Reference Implementation replaces this row with the released one under the same id. The id stays the same because deleting a data model also deletes its render templates and every extension built on it.
 
