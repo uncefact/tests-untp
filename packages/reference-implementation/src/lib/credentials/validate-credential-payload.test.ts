@@ -129,6 +129,20 @@ describe('validateCredentialPayload', () => {
     expect((error as Error).cause).toBe(wrapped);
   });
 
+  it('shows control characters in the JSON-LD detail as escapes, so the message can be stored and logged', async () => {
+    mockValidateAgainstSchemas.mockResolvedValue(undefined);
+    mockValidateJsonLd.mockRejectedValue(new JsonLdExpansionFailedError(new Error('wrapped')));
+    mockDescribeJsonLdFailure.mockReturnValue({ kind: 'document', detail: 'Undefined term: bad\u0000term\nnext' });
+
+    const error = await validateCredentialPayload(payload, schemaUrls, loader).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).code).toBe('JSONLD_DOCUMENT_INVALID');
+    expect((error as ValidationError).message).toBe(
+      'JSON-LD validation failed: Undefined term: bad\\u0000term\\u000anext',
+    );
+    expect((error as ValidationError).message).not.toMatch(/[\u0000-\u001f]/);
+  });
+
   it('translates a context-fetch JSON-LD failure with the fetch code and the classifier detail in the message', async () => {
     mockValidateAgainstSchemas.mockResolvedValue(undefined);
     const wrapped = new JsonLdExpansionFailedError(new Error('wrapped'));

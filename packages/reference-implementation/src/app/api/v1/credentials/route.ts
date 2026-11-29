@@ -198,7 +198,9 @@ async function completeIssuanceIdempotencyKeyOrReplay(input: {
  *           than a payload fault (the schema message names the schema URL;
  *           the context message names the failing `@context` URL where one
  *           was recorded, and carries the HTTP status or timeout where one
- *           applies).
+ *           applies). A `SCHEMA_DOCUMENT_INVALID` message names each failing
+ *           field as a JSON Pointer followed by the reason, for example
+ *           `/credentialSubject/name: must have required property 'name'`.
  *         content:
  *           application/json:
  *             schema:
