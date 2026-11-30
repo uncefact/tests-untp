@@ -10,6 +10,14 @@ import schema_untp_0_7_0_dte from './artefacts/schema/untp/0.7.0/dte.js';
 import schema_untp_0_7_0_cvc from './artefacts/schema/untp/0.7.0/cvc.js';
 import schema_untp_0_7_0_linkset from './artefacts/schema/untp/0.7.0/linkset.js';
 import context_untp_0_7_0_untp from './artefacts/context/untp/0.7.0/untp.js';
+import schema_untp_0_8_0_dpp from './artefacts/schema/untp/0.8.0/dpp.js';
+import schema_untp_0_8_0_dcc from './artefacts/schema/untp/0.8.0/dcc.js';
+import schema_untp_0_8_0_dfr from './artefacts/schema/untp/0.8.0/dfr.js';
+import schema_untp_0_8_0_dia from './artefacts/schema/untp/0.8.0/dia.js';
+import schema_untp_0_8_0_dte from './artefacts/schema/untp/0.8.0/dte.js';
+import schema_untp_0_8_0_cvc from './artefacts/schema/untp/0.8.0/cvc.js';
+import schema_untp_0_8_0_linkset from './artefacts/schema/untp/0.8.0/linkset.js';
+import context_untp_0_8_0_untp from './artefacts/context/untp/0.8.0/untp.js';
 import schema_untp_0_6_0_dpp from './artefacts/schema/untp/0.6.0/dpp.js';
 import context_untp_0_6_0_dpp from './artefacts/context/untp/0.6.0/dpp.js';
 import schema_untp_0_6_0_dcc from './artefacts/schema/untp/0.6.0/dcc.js';
@@ -43,6 +51,14 @@ export const BUNDLED_ARTEFACTS: ReadonlyMap<string, Record<string, unknown>> = n
   ['https://untp.unece.org/artefacts/schema/v0.7.0/cvc/ConformityScheme.json', schema_untp_0_7_0_cvc],
   ['https://untp.unece.org/artefacts/schema/v0.7.0/idr/LinksetSchema.json', schema_untp_0_7_0_linkset],
   ['https://vocabulary.uncefact.org/untp/0.7.0/context/', context_untp_0_7_0_untp],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json', schema_untp_0_8_0_dpp],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/dcc/ConformityCredential.json', schema_untp_0_8_0_dcc],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/dfr/DigitalFacilityRecord.json', schema_untp_0_8_0_dfr],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/dia/DigitalIdentityAnchor.json', schema_untp_0_8_0_dia],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/dte/DigitalTraceabilityEvent.json', schema_untp_0_8_0_dte],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/cvc/ConformityScheme.json', schema_untp_0_8_0_cvc],
+  ['https://untp.unece.org/artefacts/schema/v0.8.0/idr/LinksetSchema.json', schema_untp_0_8_0_linkset],
+  ['https://vocabulary.uncefact.org/untp/0.8.0/context/', context_untp_0_8_0_untp],
   ['https://test.uncefact.org/vocabulary/untp/dpp/untp-dpp-schema-0.6.0.json', schema_untp_0_6_0_dpp],
   ['https://test.uncefact.org/vocabulary/untp/dpp/0.6.0/', context_untp_0_6_0_dpp],
   ['https://test.uncefact.org/vocabulary/untp/dpp/0.6.0/context/', context_untp_0_6_0_dpp],
@@ -76,4 +92,4 @@ export const BUNDLED_ARTEFACTS: ReadonlyMap<string, Record<string, unknown>> = n
 ]);
 
 /** UNTP versions the bundle carries, ascending. */
-export const BUNDLED_UNTP_VERSIONS: readonly string[] = ["0.6.0","0.6.1","0.7.0"];
+export const BUNDLED_UNTP_VERSIONS: readonly string[] = ["0.6.0","0.6.1","0.7.0","0.8.0"];

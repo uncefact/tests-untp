@@ -10,5 +10,7 @@ packages/services/src/data-model-bridges/data-models/dcc/versions/v070/__fixture
 
 # Vendored UNTP artefacts and the modules generated from them (packages/untp-utils/scripts/refresh-artefacts.mjs)
 packages/untp-utils/artefacts
+# Upstream spec sample kept byte-identical to the published file.
+packages/untp-utils/src/validation/__fixtures__/DigitalProductPassport_battery_instance.json
 packages/untp-utils/src/bundle/artefacts
 packages/untp-utils/src/bundle/index.ts

@@ -8,9 +8,9 @@ export interface BundledFallbackEvent {
 
 /**
  * Options shared by the loaders that can fall back to the bundled artefacts.
- * The fallback is on by default: the artefacts are versioned and immutable
- * once published, so a running service should not depend on the publishing
- * host being up to read one. Set `bundledFallback: false` to make every
+ * The fallback is on by default: a released artefact does not change, and the
+ * pre-release 0.8.0 entries are pinned to one commit, so a running service
+ * should not depend on the publishing host being up to read one. Set `bundledFallback: false` to make every
  * fetch failure surface as it did before the bundle existed.
  */
 export interface BundledFallbackOptions {

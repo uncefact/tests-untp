@@ -218,10 +218,24 @@ describe('createSchemaLoader bundled fallback', () => {
     });
   });
 
-  it('falls back on an upstream HTTP failure too, since the artefact is immutable once published', async () => {
+  it('falls back on an upstream HTTP failure too, since released artefacts do not change and pre-release ones are pinned to a commit', async () => {
     resolveJsonDocument.mockRejectedValue(new ResolverHttpError(BUNDLED_URL, 403) as never);
     const loader = createSchemaLoader();
     await expect(loader.load(BUNDLED_URL)).resolves.toBeDefined();
+  });
+
+  it('serves the bundled v1 (0.8.0) passport schema when its host answers 403', async () => {
+    // Protects: v1 issuance validates against the pinned schema while the publishing host refuses it.
+    const v080 = 'https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json';
+    resolveJsonDocument.mockRejectedValue(new ResolverHttpError(v080, 403) as never);
+    const onBundledFallback = jest.fn();
+    const schema = (await createSchemaLoader(undefined, { onBundledFallback }).load(v080)) as {
+      properties: { '@context': { prefixItems: { const: string }[] } };
+    };
+    expect(schema.properties['@context'].prefixItems[1].const).toBe(
+      'https://vocabulary.uncefact.org/untp/0.8.0/context/',
+    );
+    expect(onBundledFallback).toHaveBeenCalledTimes(1);
   });
 
   it('caches a bundled copy so the next load does not retry the network', async () => {

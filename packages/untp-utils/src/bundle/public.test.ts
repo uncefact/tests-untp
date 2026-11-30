@@ -8,6 +8,7 @@ import {
   findBundledArtefact,
   loadBundledArtefacts,
 } from './public.js';
+import { buildUntpArtefactUrls } from '../artefacts/urls.js';
 
 describe('bundled-artefacts public entry', () => {
   it('exposes every bundled artefact keyed by its published URL', async () => {
@@ -25,7 +26,7 @@ describe('bundled-artefacts public entry', () => {
   });
 
   it('lists the UNTP versions it carries', async () => {
-    expect(await bundledUntpVersions()).toEqual(['0.6.0', '0.6.1', '0.7.0']);
+    expect(await bundledUntpVersions()).toEqual(['0.6.0', '0.6.1', '0.7.0', '0.8.0']);
   });
 
   it('returns a schema and context by credential type and version', async () => {
@@ -36,6 +37,22 @@ describe('bundled-artefacts public entry', () => {
     const unified = await bundledContext('DigitalConformityCredential', '0.7.0');
     expect(unified).toEqual(await bundledContext('DigitalProductPassport', '0.7.0'));
     expect(await bundledSchema('DigitalProductPassport', '9.9.9')).toBeUndefined();
+  });
+
+  it('keys the 0.8.0 context at the address the 0.8.0 schema makes every credential declare', async () => {
+    // Protects: a v1 passport whose context host fails gets the bundled context.
+    // The schema fixes @context[1], so a bundle keyed at any other address would never be found.
+    const schema = (await bundledSchema('DigitalProductPassport', '0.8.0')) as {
+      properties: { '@context': { prefixItems: { const: string }[] } };
+    };
+    const declared = schema.properties['@context'].prefixItems[1].const;
+    expect(declared).toBe(buildUntpArtefactUrls('DigitalProductPassport', '0.8.0').contextUrl);
+    // RecognizedEntityCredential is defined by the 0.8.0 context and not by 0.7.0,
+    // so this fails if the 0.7.0 context were served for the 0.8.0 address.
+    const context = (await bundledContext('DigitalProductPassport', '0.8.0')) as {
+      '@context': Record<string, unknown>;
+    };
+    expect(context['@context']).toHaveProperty('RecognizedEntityCredential');
   });
 
   it('rejects an unknown credential type the way the URL builder does', async () => {
