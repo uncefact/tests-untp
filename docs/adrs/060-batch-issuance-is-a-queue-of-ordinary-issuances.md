@@ -3,6 +3,8 @@
 - **Date:** 2026-09-17
 - **Status:** accepted
 
+Update (2026-11-30): A schema refusal stored for a batch item now names the failing locations. Those locations include member names the caller chose, never field values, and are held in the plain-text error column beside the encrypted request. The message is at most 20 entries and 4,096 characters, ending with a count of the failures not shown.
+
 Update (2026-09-19): Cancellation is terminal for the item and the batch: nothing resumes a cancelled batch. The encrypted item requests are retained until the batch expires, so a later resume feature is not foreclosed by the data.
 
 Update (2026-09-19): The hook classifies the fault of an attempt that is still running: a caught fault before the hook takes the item ladder, a fault after it settles the item as `OUTCOME_UNKNOWN`, and an attempt interrupted before it settles is taken over as `OUTCOME_UNKNOWN` whatever point it had reached, because the takeover has no evidence either way.
