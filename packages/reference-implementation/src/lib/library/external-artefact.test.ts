@@ -72,7 +72,6 @@ const traceSdk = new NodeSDK({
   spanProcessors: [new tracing.SimpleSpanProcessor(traceExporter)],
 });
 
-const DPP_060_CONTEXT = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.0/';
 const DPP_061_CONTEXT = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/';
 const VC_CONTEXT = 'https://www.w3.org/ns/credentials/v2';
 
@@ -461,8 +460,8 @@ describe('captureExternalDetails', () => {
   });
 
   it('extracts a v0.7.0 passport as 0.7.0 when a tenant extension context sits under a /0.8.0/ path', () => {
-    // Fails if registering the 0.8.0 bridge makes this passport ambiguous,
-    // which would record it EXTRACTION_FAILED instead of extracting it.
+    // Fails if an entry after @context[1] is read, which would record this
+    // passport at another version or EXTRACTION_FAILED instead of 0.7.0.
     const result = captureExternalDetails(
       decoded(
         dppPayload({
@@ -512,9 +511,9 @@ describe('captureExternalDetails', () => {
     expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
   });
 
-  it('refuses the 0.6.1 battery passport as ambiguous when the 0.8.0 context is appended', () => {
-    // Fails if either declared address is preferred. Choosing 0.8.0 would
-    // store the wrapper id example:product/1234 with no product name.
+  it('extracts the 0.6.1 battery passport at 0.6.1 when the 0.8.0 context is appended', () => {
+    // Fails if an entry after @context[1] is read. Choosing 0.8.0 would store
+    // the wrapper id example:product/1234 with no product name.
     const result = captureExternalDetails(
       decoded({
         ...batteryPassport061,
@@ -522,18 +521,18 @@ describe('captureExternalDetails', () => {
       }),
     );
 
-    expect(result.capture).toEqual({
-      status: CredentialDetailsStatus.EXTRACTION_FAILED,
-      error: CredentialDetailsError.BRIDGE_ERROR,
-    });
-    expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.1, 0.8.0');
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.6.1');
+    expect(result.capture.fields?.subjectId).toBe('https://id.gs1.org/01/09520123456788/21/12345');
+    expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
   });
 
-  it('refuses the 0.6.1 battery passport in the context spelling of the seeded data model, with the 0.8.0 context appended, as ambiguous', () => {
+  it('extracts the 0.6.1 battery passport in the context spelling of the seeded data model, with the 0.8.0 context appended, at 0.6.1', () => {
     // The seeded 0.6.1 data model records the /context/ spelling as its context
-    // address. Fails if that spelling stops counting as a declared 0.6.1
-    // address, which would let the 0.8.0 address decide alone and store the
-    // wrapper id example:product/1234 with no product name.
+    // address. Fails if that spelling stops naming 0.6.1 at @context[1], or if
+    // the 0.8.0 address after it is read, either of which would stop the
+    // passport extracting its product.
     const result = captureExternalDetails(
       decoded({
         ...batteryPassport061,
@@ -545,19 +544,27 @@ describe('captureExternalDetails', () => {
       }),
     );
 
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.6.1');
+    expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
+  });
+
+  it('fails when the core context is not the second @context entry', () => {
+    // Fails if a core context at another position names the version, which
+    // would store a version the credential does not declare where its schema
+    // fixes it.
+    const result = captureExternalDetails(
+      decoded(dppPayload({ '@context': [VC_CONTEXT, 'https://example.com/tenant/ext.jsonld', DPP_061_CONTEXT] })),
+    );
+
     expect(result.capture).toEqual({
       status: CredentialDetailsStatus.EXTRACTION_FAILED,
       error: CredentialDetailsError.BRIDGE_ERROR,
     });
-    expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.1, 0.8.0');
-  });
-
-  it('fails when the @context names two registered versions', () => {
-    const result = captureExternalDetails(decoded(dppPayload({ '@context': [DPP_060_CONTEXT, DPP_061_CONTEXT] })));
-
-    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTION_FAILED);
-    expect(result.capture.error).toBe(CredentialDetailsError.BRIDGE_ERROR);
-    expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.0, 0.6.1');
+    expect(result.reason).toBe(
+      'No registered bridge version for DigitalProductPassport matched the credential @context',
+    );
   });
 
   it('fails when the version the @context named has no bridge in the registry', () => {

@@ -55,7 +55,7 @@ Three error classes name a problem reading the credential:
 
 - **UNREADABLE_ENVELOPE.** The storage URI could not be fetched, or the body was not valid JSON, or the artefact was not a decodable enveloped credential. Check that the storage service is reachable and that the object at that URI is intact.
 - **DECRYPT_FAILED.** The stored decryption key could not unwrap the artefact, or the at-rest key envelope could not be opened. Confirm `DATA_ENCRYPTION_KEY` matches the running application, and that the row's key is the one that stored the artefact.
-- **BRIDGE_ERROR.** No unique registered bridge version matched the credential's `@context`, or a stored `coreDataModelVersion` has no bridge, or the extractor threw, or the credential's type array names no core credential type, or names two of them. Do not guess a version.
+- **BRIDGE_ERROR.** The second entry of the credential's `@context` is not the core context address of a registered bridge version, or a stored `coreDataModelVersion` has no bridge, or the extractor threw, or the credential's type array names no core credential type, or names two of them. Do not guess a version.
 
 Once the cause is fixed, a record whose descriptive fields failed to extract is retried by setting its `detailsStatus` back to `EXTRACTION_PENDING` and re-running. See [Re-running](#re-running).
 

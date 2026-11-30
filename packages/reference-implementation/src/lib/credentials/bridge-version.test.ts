@@ -2,20 +2,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listRegisteredVersions } from '@uncefact/untp-ri-services/data-model-bridges';
 import { buildUntpArtefactUrls } from '@uncefact/untp-utils/artefacts';
-import { declaredContextAddresses, versionsMatchingContext } from './bridge-version';
+import { CoreCredentialType } from '@/lib/prisma/generated';
+import { bridgeNameOf } from '@/lib/library/core-credential-type';
+import { declaredContextAddresses, versionFromContext } from './bridge-version';
 
 // Runs against the real bridge registry and the real artefact addresses, so a
 // registered version whose declared context address changes shows up here.
 const VC_CONTEXT = 'https://www.w3.org/ns/credentials/v2';
-const DECLARED_060 = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.0/';
 const DECLARED_061 = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/';
 // The spelling the Reference Implementation's seeded 0.6.1 data model records as its context address.
 const SEEDED_061 = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/context/';
 const UNIFIED_070 = 'https://vocabulary.uncefact.org/untp/0.7.0/context/';
 const UNIFIED_070_NO_SLASH = 'https://vocabulary.uncefact.org/untp/0.7.0/context';
 const UNIFIED_080 = 'https://vocabulary.uncefact.org/untp/0.8.0/context/';
-const OTHER_HOST_070 = 'https://example.org/untp/0.7.0/context/';
-const extension = (version: string) => `https://example.com/tenant/${version}/ext.jsonld`;
 
 const UNTP_UTILS = join(__dirname, '../../../../untp-utils');
 const SERVICES = join(__dirname, '../../../../services');
@@ -79,79 +78,122 @@ describe('declaredContextAddresses', () => {
   });
 });
 
-describe('versionsMatchingContext', () => {
-  // Each row is one passport @context after the credentials v2 context.
-  // Registration and the details backfill extract a single result at that
-  // version, and record an empty or a multi-version result as a bridge error,
-  // so every row protects whether a stored or newly registered passport
-  // extracts, and at which version.
-  it.each([
-    // A 0.6.1 passport resolves by either declared spelling. Fails if either
-    // stops reaching the 0.6.1 bridge.
-    ['a 0.6.1 passport, declared address alone', [DECLARED_061], ['0.6.1']],
-    ['a 0.6.1 passport using the /context/ spelling alone', [SEEDED_061], ['0.6.1']],
+// The bridge names registration and the backfill pass in, one per core credential type.
+const CORE_TYPES = Object.values(CoreCredentialType).map(bridgeNameOf);
+// A tenant context whose path carries a version number, for the given version.
+const foreign = (version: string) => `https://acme.example/untp/${version}/context/`;
+const UNVERSIONED_EXTENSION = 'https://acme.example/ext/context.jsonld';
 
-    // Two declared core addresses are ambiguous and refused. Fails if one is
-    // preferred: the 0.6.1 passport with the 0.8.0 address appended would be
-    // read by the 0.8.0 bridge and store the wrapper id with no product name.
-    ['a 0.6.1 passport with the 0.8.0 address appended', [DECLARED_061, UNIFIED_080], ['0.6.1', '0.8.0']],
-    ['a 0.6.1 passport with the 0.7.0 address appended', [DECLARED_061, UNIFIED_070], ['0.6.1', '0.7.0']],
-    ['the declared 0.6.0 and 0.6.1 addresses together', [DECLARED_060, DECLARED_061], ['0.6.0', '0.6.1']],
-    ['the 0.7.0 and 0.8.0 addresses together', [UNIFIED_070, UNIFIED_080], ['0.7.0', '0.8.0']],
-    // The /context/ spelling is a declared address too. Fails if it falls back
-    // to the path-segment rule, where any declared address outranks it.
-    ['the /context/ 0.6.1 spelling with the 0.8.0 address', [SEEDED_061, UNIFIED_080], ['0.6.1', '0.8.0']],
-    ['the /context/ 0.6.1 spelling with the 0.7.0 address', [SEEDED_061, UNIFIED_070], ['0.6.1', '0.7.0']],
-    ['the /context/ 0.6.1 spelling with the declared 0.6.0 address', [SEEDED_061, DECLARED_060], ['0.6.0', '0.6.1']],
+describe('versionFromContext', () => {
+  // Fails if a core type the callers pass in has no registered bridge, which
+  // would leave that type out of the matrix below.
+  it.each(CORE_TYPES)('has registered versions for %s', (type) => {
+    expect(listRegisteredVersions(type).length).toBeGreaterThan(0);
+  });
 
-    // A v1 passport resolves by its declared address, and a tenant extension
-    // whose path carries an older number does not compete with it. Fails if
-    // the path-segment rule can veto a declared address.
-    ['a plain v1 passport', [UNIFIED_080], ['0.8.0']],
-    ['a v1 passport with an extension under /0.7.0/', [UNIFIED_080, extension('0.7.0')], ['0.8.0']],
-    ['a v1 passport with an extension under /0.6.1/', [UNIFIED_080, extension('0.6.1')], ['0.8.0']],
-    ['a v1 passport whose address lacks its trailing slash', [UNIFIED_080.replace(/\/$/, '')], ['0.8.0']],
-    // Only one trailing slash is forgiven. Fails if the comparison widens to
-    // spellings the 0.8.0 schema refuses at @context[1].
-    ['a v1 passport address with an upper-case host', ['https://VOCABULARY.uncefact.org/untp/0.8.0/context/'], []],
-    ['a v1 passport address with a fragment', [`${UNIFIED_080}#dpp`], []],
-    ['a v1 passport address with a query string', [`${UNIFIED_080}?v=1`], []],
+  // Registration and the details backfill save the version this returns as
+  // the credential's coreDataModelVersion and read the credential with that
+  // version's bridge, or record a bridge error when it returns nothing. Each
+  // cell is one type, version and declared spelling, placed at @context[1] or
+  // @context[2], with or without a tenant context whose path carries the same
+  // version number. Fails if the version is read from any entry other than
+  // @context[1], or if a declared spelling stops naming its version there.
+  const cells = CORE_TYPES.flatMap((type) =>
+    listRegisteredVersions(type).flatMap((version) =>
+      declaredContextAddresses(type, version).flatMap((address) =>
+        [false, true].flatMap((withForeign) => [
+          {
+            type,
+            version,
+            address,
+            position: 1,
+            withForeign,
+            context: withForeign ? [VC_CONTEXT, address, foreign(version)] : [VC_CONTEXT, address],
+            expected: version as string | undefined,
+          },
+          {
+            type,
+            version,
+            address,
+            position: 2,
+            withForeign,
+            context: [VC_CONTEXT, withForeign ? foreign(version) : UNVERSIONED_EXTENSION, address],
+            expected: undefined as string | undefined,
+          },
+        ]),
+      ),
+    ),
+  );
 
-    // A 0.7.0 passport keeps its version beside an extension under any path.
-    // Fails if versions after 0.7.0 join the path-segment rule, or if a
-    // declared address stops deciding.
-    ['a 0.7.0 passport with an extension under /0.8.0/', [UNIFIED_070, extension('0.8.0')], ['0.7.0']],
-    ['a 0.7.0 passport with an extension under /0.6.1/', [UNIFIED_070, extension('0.6.1')], ['0.7.0']],
+  it('has one cell per type, version, spelling, position and foreign context', () => {
+    // 5 types; 26 declared spellings across them; 2 positions; with and without a foreign context.
+    expect(cells).toHaveLength(104);
+  });
+
+  it.each(cells)(
+    '$type $version at @context[$position] ($address), foreign context: $withForeign',
+    ({ type, context, expected }) => {
+      expect(versionFromContext(type, context)).toBe(expected);
+    },
+  );
+
+  // Each row is a passport @context and the version registration and the
+  // backfill read it as. Fails if any entry other than @context[1] is read, if
+  // the path of a context URL names a version, or if a non-array @context is
+  // accepted.
+  it.each(
     [
-      'the 0.7.0 address without its trailing slash with the declared 0.6.0 address',
-      [UNIFIED_070_NO_SLASH, DECLARED_060],
-      ['0.6.0', '0.7.0'],
-    ],
-
-    // Without a declared address the path-segment rule applies to 0.6.0,
-    // 0.6.1 and 0.7.0 only. Fails if it is removed, which would stop stored
-    // credentials on other hosts extracting, or if a declared address stops
-    // outranking it.
-    ['an extension under /0.8.0/ alone', [extension('0.8.0')], []],
-    ['another host with /0.7.0/ in its path alone', [OTHER_HOST_070], ['0.7.0']],
-    ['another host with /0.7.0/ beside the declared 0.6.0 address', [OTHER_HOST_070, DECLARED_060], ['0.6.0']],
-  ])('resolves %s', (_label, contexts, expected) => {
-    expect(versionsMatchingContext('DigitalProductPassport', [VC_CONTEXT, ...contexts])).toEqual(expected);
+      [
+        'the 0.8.0 context at [1] with a foreign /0.7.0/ context after it',
+        [VC_CONTEXT, UNIFIED_080, 'https://acme.example/ext/0.7.0/ctx'],
+        '0.8.0',
+      ],
+      [
+        'the 0.6.1 per-type address at [1] with the 0.8.0 context after it',
+        [VC_CONTEXT, DECLARED_061, UNIFIED_080],
+        '0.6.1',
+      ],
+      [
+        'a foreign /0.7.0/ context at [1] with the 0.7.0 context after it',
+        [VC_CONTEXT, 'https://acme.example/ext/0.7.0/ctx', UNIFIED_070],
+        undefined,
+      ],
+      [
+        'a context at [1] with 0.7.0 in its path that is not a declared address',
+        [VC_CONTEXT, 'https://acme.example/untp/0.7.0/ctx'],
+        undefined,
+      ],
+      ['the 0.6.1 address with context/ added at [1]', [VC_CONTEXT, SEEDED_061], '0.6.1'],
+      ['the 0.7.0 context without its trailing slash at [1]', [VC_CONTEXT, UNIFIED_070_NO_SLASH], '0.7.0'],
+      ['the 0.7.0 context as a string rather than an array', UNIFIED_070, undefined],
+      ['the 0.7.0 context as the only entry', [UNIFIED_070], undefined],
+      [
+        'an object at [1] with the 0.7.0 context after it',
+        [VC_CONTEXT, { '@vocab': 'https://acme.example/vocab#' }, UNIFIED_070],
+        undefined,
+      ],
+    ].map(([label, context, expected]) => ({ label, context, expected })),
+  )('reads $label as $expected', ({ context, expected }) => {
+    expect(versionFromContext('DigitalProductPassport', context)).toBe(expected);
   });
 
-  it('does not match a version that is only a prefix of a path segment', () => {
-    expect(
-      versionsMatchingContext('DigitalProductPassport', ['https://test.uncefact.org/vocabulary/untp/dpp/0.6.10/']),
-    ).toEqual([]);
+  // Only one trailing slash is forgiven. Fails if the comparison widens to
+  // spellings the schema refuses at @context[1].
+  it.each([
+    ['an upper-case host', 'https://VOCABULARY.uncefact.org/untp/0.8.0/context/'],
+    ['a fragment', `${UNIFIED_080}#dpp`],
+    ['a query string', `${UNIFIED_080}?v=1`],
+    ['two trailing slashes', `${UNIFIED_080}/`],
+    ['an entry that is not a URL', 'not a url'],
+  ])('names no version for the 0.8.0 context with %s', (_label, entry) => {
+    expect(versionFromContext('DigitalProductPassport', [VC_CONTEXT, entry])).toBeUndefined();
   });
 
-  it('accepts a single context string', () => {
-    expect(versionsMatchingContext('DigitalProductPassport', UNIFIED_080)).toEqual(['0.8.0']);
+  it('names no version for a type with no bridges', () => {
+    expect(versionFromContext('UnknownType', [VC_CONTEXT, UNIFIED_080])).toBeUndefined();
   });
 
-  it('matches nothing for a context that is not a list of URLs, or a type with no bridges', () => {
-    expect(versionsMatchingContext('DigitalProductPassport', { '@vocab': UNIFIED_080 })).toEqual([]);
-    expect(versionsMatchingContext('DigitalProductPassport', ['not a url'])).toEqual([]);
-    expect(versionsMatchingContext('UnknownType', [UNIFIED_080])).toEqual([]);
+  it('names no version for a missing @context', () => {
+    expect(versionFromContext('DigitalProductPassport', undefined)).toBeUndefined();
   });
 });

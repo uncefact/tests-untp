@@ -6,49 +6,33 @@ import { listRegisteredVersions } from '@uncefact/untp-ri-services/data-model-br
 import { buildUntpArtefactUrls, isV070OrAbove } from '@uncefact/untp-utils/artefacts';
 
 /**
- * The versions the path-segment rule still reads, because stored credentials in them rely on it.
- * Later versions are named by their declared address only, so a tenant extension path with a newer number names nothing.
+ * The registered data-model version of `credentialType` that the
+ * credential's `@context` names, or `undefined` when it names none. Shared by
+ * the details backfill (#953) and external registration (#955), which both
+ * have to pick a bridge for a credential that arrived without a declared
+ * version.
+ *
+ * Every UNTP schema fixes the core context as the second `@context` entry, so
+ * only that entry is read. It names a version when it equals one of that
+ * version's declared core context addresses
+ * ({@link declaredContextAddresses}), with one trailing slash ignored on both
+ * sides. Entries at other positions, such as a tenant extension context or a
+ * second core context listed later, are never read.
+ *
+ * A `@context` that is not an array, has fewer than two entries, or whose
+ * second entry is not a string names no version. The declared addresses of
+ * distinct versions differ, so at most one version matches. No version is a
+ * bridge error: registration records the details as failed with a bridge
+ * error and the backfill marks the row the same way, so neither consumer
+ * chooses a version.
  */
-const PATH_SEGMENT_VERSIONS: readonly string[] = ['0.6.0', '0.6.1', '0.7.0'];
-
-/**
- * The registered data-model versions of `credentialType` that the
- * credential's `@context` names. Shared by the details backfill (#953) and
- * external registration (#955), which both have to pick a bridge for a
- * credential that arrived without a declared version.
- *
- * The rule, in order:
- *
- * 1. A context URL equal to one of a registered version's declared core
- *    context addresses ({@link declaredContextAddresses}), with one trailing
- *    slash ignored on both sides, names that version. When any registered
- *    version is named this way, exactly those versions are returned, in
- *    registry order.
- * 2. Otherwise a version among 0.6.0, 0.6.1 and 0.7.0 matches when it appears
- *    as a complete path segment of a context URL, so `0.6.0` never matches a
- *    `0.6.1` context. Versions registered after 0.7.0 are recognised by their
- *    declared address only.
- *
- * So a 0.6.1 passport in either spelling that also lists the 0.8.0 address
- * names two versions, and a v1 passport whose tenant extension context sits
- * under a `/0.7.0/` path resolves to 0.8.0. An empty result is a bridge
- * error, and so is a result of two or more versions, which is ambiguous:
- * registration records the details as failed with a bridge error and the
- * backfill marks the row the same way, so neither consumer chooses a version.
- */
-export function versionsMatchingContext(credentialType: string, context: unknown): string[] {
-  const urls = contextUrls(context);
-  const registered = listRegisteredVersions(credentialType);
-  const declared = registered.filter((version) =>
-    declaredContextAddresses(credentialType, version).some((address) =>
-      urls.some((url) => equalIgnoringOneTrailingSlash(url, address)),
-    ),
-  );
-  if (declared.length > 0) {
-    return declared;
+export function versionFromContext(credentialType: string, context: unknown): string | undefined {
+  if (!Array.isArray(context) || typeof context[1] !== 'string') {
+    return undefined;
   }
-  return registered.filter(
-    (version) => PATH_SEGMENT_VERSIONS.includes(version) && urls.some((url) => urlPathHasVersion(url, version)),
+  const core: string = context[1];
+  return listRegisteredVersions(credentialType).find((version) =>
+    declaredContextAddresses(credentialType, version).some((address) => equalIgnoringOneTrailingSlash(core, address)),
   );
 }
 
@@ -73,23 +57,4 @@ export function declaredContextAddresses(credentialType: string, version: string
 
 function equalIgnoringOneTrailingSlash(a: string, b: string): boolean {
   return a.replace(/\/$/, '') === b.replace(/\/$/, '');
-}
-
-function contextUrls(context: unknown): string[] {
-  if (typeof context === 'string') {
-    return [context];
-  }
-  if (Array.isArray(context)) {
-    return context.filter((item): item is string => typeof item === 'string');
-  }
-  return [];
-}
-
-/** A version matches when it appears as a complete path segment, so `0.6.0` does not match a `0.6.1` context URL. */
-function urlPathHasVersion(url: string, version: string): boolean {
-  try {
-    return new URL(url).pathname.split('/').includes(version);
-  } catch {
-    return false;
-  }
 }
