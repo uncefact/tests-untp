@@ -140,10 +140,11 @@ export async function attributeCredentialStatusInstance(
     let evidenceUnavailable = false;
     for (const entry of row.statusEntries) {
       try {
-        // The stored descriptor keeps the index as VCKit issued it, a JSON
-        // number, which the provider's input parser refuses. The read uses the
+        // The stored descriptor keeps the index as it was signed, a JSON number
+        // for UNTP v0.7.0 and earlier or a decimal string from UNTP 0.8.0.
+        // Services' input parsing refuses a number, so the read uses the
         // canonical stored coordinates, as the status read, set and reconcile
-        // paths do, and a refusal here is this entry's unavailable evidence.
+        // paths do. A refusal here is this entry's unavailable evidence.
         const observation = await instance.service.getCredentialStatus({
           statusListIssuer: entry.statusListVcIssuer,
           entry: managementEntry(entry),

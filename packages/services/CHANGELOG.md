@@ -13,16 +13,21 @@ version numbers follow semantic versioning. The package ships via the
 - **verifiable-credential:** `CredentialStatus` now admits one entry or an
   ordered collection of entries. The VCKit adapter emits a single object when
   one status purpose is minted and an array only when several purposes are
-  minted. Issued credentials carry `statusListIndex`
-  as an integer to match the published UNTP v0.7.0 schemas, although the W3C
-  Bitstring Status List specification requires a string in base 10. Parsing,
-  capture and stored `CredentialStatusEntry` rows retain the canonical decimal-string
-  index. Revert the issued value to a string when the UNTP schema is corrected
-  upstream.
-  `statusPurpose` is an open string rather than the literal `revocation`,
-  because the specification leaves the value open and each provider decides
-  what it can mint. A consumer that read the index as a number, or narrowed the
-  purpose to `revocation`, must be updated.
+  minted. Signing takes a `statusListIndexFormat` option that sets the JSON
+  type of `statusListIndex` in the entries Services mints. `'string'` writes a
+  string in base 10, as the W3C Bitstring Status List specification requires,
+  and is what an absent option writes. `'number'` writes an integer, which the
+  published UNTP v0.7.0 schemas require. A reader of credentials of
+  mixed versions should parse a whole decoded `credentialStatus` member with
+  `parseCredentialStatus(value, { source: 'provider' })`, or one selected entry
+  with `parseCredentialStatusEntry(entry, { source: 'provider' })`; both accept
+  either form, and each returned entry's `statusListIndex` holds the canonical
+  decimal string. Parsing, capture and stored `CredentialStatusEntry` rows
+  retain the canonical decimal-string index. `statusPurpose` is an open string
+  rather than the literal `revocation`, because the specification leaves the
+  value open and each provider decides what it can mint. A consumer that read
+  the index as a number, or narrowed the purpose to `revocation`, must be
+  updated.
 
 ### Added
 

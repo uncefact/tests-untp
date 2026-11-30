@@ -29,6 +29,7 @@ export type {
   StatusMessage,
   CredentialStatus,
   SignOptions,
+  StatusListIndexFormat,
   SetCredentialStatusInput,
   GetCredentialStatusInput,
   CredentialStatusObservation,

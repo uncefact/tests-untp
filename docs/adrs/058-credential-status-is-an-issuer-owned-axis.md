@@ -2,6 +2,7 @@
 
 - **Date:** 2026-09-16
 - **Status:** accepted (2026-09-17)
+- **Update (2026-11-30):** The issued `statusListIndex` now follows the credential's core data model version (#1182): a decimal string for UNTP 0.8.0 and later, and an integer for earlier versions. The Reference Implementation chooses the form and passes it to the signing service. This supersedes the two 2026-09-17 updates on the issued index type. Capture still stores the canonical decimal string.
 - **Update (2026-09-18):** Before the first release, the six credential status settings were renamed with the `CREDENTIAL_STATUS_` prefix: `CREDENTIAL_STATUS_DEFAULT_PURPOSES`, `CREDENTIAL_STATUS_MUTATION_ENABLED`, `CREDENTIAL_STATUS_MULTIPLE_PURPOSES_ENABLED`, `CREDENTIAL_STATUS_OPERATION_BUDGET_MS`, `CREDENTIAL_STATUS_RECONCILE_GRACE_MS` and `CREDENTIAL_STATUS_LOCK_ACQUIRE_MS`.
 - **Update (2026-09-18):** Issuance uses one status purpose by default because UNTP v0.7.0 schemas accept one `credentialStatus` object while W3C permits an array; set `CREDENTIAL_STATUS_MULTIPLE_PURPOSES_ENABLED=true` to re-enable multiple purposes. The ADR body is unchanged.
 - **Update (2026-09-17):** The issuance default is now a deployment setting, `DEFAULT_STATUS_PURPOSES`; the ADR body is unchanged.

@@ -73,7 +73,7 @@ describe('VCKit status contract', () => {
   });
 
   it('mints ordered entries, then dispatches exactly once before the issue request', async () => {
-    // Catches a regression that dispatches before status minting, dispatches more than once, or emits a string index in the signed credential.
+    // Catches a regression that dispatches before status minting, dispatches more than once, or emits a numeric index in the signed credential when no format is given.
     const providerMinted = [
       {
         ...entry(),
@@ -132,7 +132,7 @@ describe('VCKit status contract', () => {
       bitstringStatusIssuer: 'did:web:issuer.example',
     });
     expect(JSON.parse(mockedHttpFetch.mock.calls[2][1]?.body as string).credential.credentialStatus).toEqual(
-      providerMinted,
+      providerMinted.map((minted) => ({ ...minted, statusListIndex: String(minted.statusListIndex) })),
     );
   });
 
@@ -211,6 +211,108 @@ describe('VCKit status contract', () => {
     expect(mockedHttpFetch).toHaveBeenCalledTimes(1);
     const issueBody = JSON.parse(mockedHttpFetch.mock.calls[0][1]?.body as string);
     expect(issueBody.credential).not.toHaveProperty('credentialStatus');
+  });
+
+  describe('statusListIndexFormat', () => {
+    const minted = (purpose: string, index: number) => ({
+      id: `http://localhost:3332/credentials/status/bitstring-status-list/${index}#${index}`,
+      type: 'BitstringStatusListEntry',
+      statusPurpose: purpose,
+      statusListIndex: index,
+      statusListCredential: `http://localhost:3332/credentials/status/bitstring-status-list/${index}`,
+    });
+    const issued = response({
+      verifiableCredential: {
+        '@context': ['https://www.w3.org/ns/credentials/v2'],
+        id: 'signed',
+        type: 'EnvelopedVerifiableCredential',
+      },
+    });
+    const signedCredential = () => JSON.parse(mockedHttpFetch.mock.calls.at(-1)?.[1]?.body as string).credential;
+
+    it("signs the index as a string of digits when the caller asks for 'string'", async () => {
+      // Protects the integrator outcome that a credential whose schema types the index as a string carries one; catches
+      // an adapter that ignores the option on the single-entry branch.
+      mockedHttpFetch.mockResolvedValueOnce(response(minted('revocation', 7))).mockResolvedValueOnce(issued);
+      const adapter = new VCKitVerifiableCredentialService(mockConfig, mockLogger);
+
+      await adapter.sign(payload, { statusListIndexFormat: 'string' });
+
+      expect(signedCredential().credentialStatus).toEqual({ ...minted('revocation', 7), statusListIndex: '7' });
+    });
+
+    it("signs string indexes in both array entries, in order, when the caller asks for 'string'", async () => {
+      // Catches a change that formats only the single-entry branch.
+      mockedHttpFetch
+        .mockResolvedValueOnce(response(minted('revocation', 7)))
+        .mockResolvedValueOnce(response(minted('suspension', 8)))
+        .mockResolvedValueOnce(issued);
+      const adapter = new VCKitVerifiableCredentialService(mockConfig, mockLogger);
+
+      await adapter.sign(payload, { statusPurposes: ['revocation', 'suspension'], statusListIndexFormat: 'string' });
+
+      expect(signedCredential().credentialStatus).toEqual([
+        { ...minted('revocation', 7), statusListIndex: '7' },
+        { ...minted('suspension', 8), statusListIndex: '8' },
+      ]);
+    });
+
+    it("signs the index as a number for 'number'", async () => {
+      // Protects the outcome that a v0.7.0 credential keeps the integer its schema requires.
+      mockedHttpFetch.mockResolvedValueOnce(response(minted('revocation', 7))).mockResolvedValueOnce(issued);
+      const adapter = new VCKitVerifiableCredentialService(mockConfig, mockLogger);
+
+      await adapter.sign(payload, { statusListIndexFormat: 'number' });
+
+      expect(signedCredential().credentialStatus).toEqual(minted('revocation', 7));
+    });
+
+    it('signs the index as a string when no format is given', async () => {
+      // Protects the default: a caller that passes no format gets the form the W3C Recommendation requires.
+      mockedHttpFetch.mockResolvedValueOnce(response(minted('revocation', 7))).mockResolvedValueOnce(issued);
+      const adapter = new VCKitVerifiableCredentialService(mockConfig, mockLogger);
+
+      await adapter.sign(payload, {});
+
+      expect(signedCredential().credentialStatus).toEqual({ ...minted('revocation', 7), statusListIndex: '7' });
+    });
+
+    it("refuses a non-canonical index returned by the serialise hook for 'string'", async () => {
+      // Protects the rule that the string format validates an entry returned by the caller's serialise hook; fails if
+      // the string format writes the entry's index without validating it.
+      mockedHttpFetch.mockResolvedValueOnce(response(minted('revocation', 7)));
+      const serialise = (async (_key: string, mint: () => Promise<CredentialStatusEntry>) => ({
+        ...(await mint()),
+        statusListIndex: '07',
+      })) as NonNullable<SignOptions['serialise']>;
+      const adapter = new VCKitVerifiableCredentialService(mockConfig, mockLogger);
+
+      await expect(adapter.sign(payload, { serialise, statusListIndexFormat: 'string' })).rejects.toMatchObject({
+        constructor: VcStatusEntryUnsupportedError,
+        reason: 'index',
+      });
+
+      expect(mockedHttpFetch).toHaveBeenCalledTimes(1);
+      expect(mockedHttpFetch.mock.calls.some(([url]) => String(url).endsWith('/v2/credentials/issue'))).toBe(false);
+    });
+
+    it('signs a caller-supplied entry unchanged when no purposes are requested', async () => {
+      // Protects the documented contract that the format applies to the entries Services mints, so a direct caller's
+      // own entry is signed as supplied. The Reference Implementation refuses a supplied credentialStatus at its API
+      // boundary, so only direct Services callers reach this path.
+      mockedHttpFetch.mockResolvedValueOnce(issued);
+      const adapter = new VCKitVerifiableCredentialService(mockConfig, mockLogger);
+      const supplied = minted('revocation', 7);
+
+      // CredentialPayload declares no credentialStatus; a caller's object can still carry one beside the required fields.
+      await adapter.sign({ ...payload, credentialStatus: supplied } as unknown as CredentialPayload, {
+        statusPurposes: [],
+        statusListIndexFormat: 'string',
+      });
+
+      expect(mockedHttpFetch).toHaveBeenCalledTimes(1);
+      expect(signedCredential().credentialStatus).toEqual(supplied);
+    });
   });
 
   it('rejects an empty context in the issue response', async () => {

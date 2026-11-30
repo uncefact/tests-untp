@@ -65,8 +65,6 @@ describe('VCKitVerifiableCredentialService', () => {
     statusListCredential: 'https://vckit.example.com/credentials/status/1',
   };
 
-  const issuedCredentialStatus = { ...mockCredentialStatus, statusListIndex: 0 };
-
   const mockEnvelopedCredential: EnvelopedVerifiableCredential = {
     '@context': ['https://www.w3.org/ns/credentials/v2'] as ['https://www.w3.org/ns/credentials/v2'],
     id: 'data:application/vc+jwt,eyJhbGciOiJFZERTQSJ9.eyJpc3MiOiJkaWQ6d2ViOmV4YW1wbGUuY29tIn0.signature',
@@ -190,7 +188,7 @@ describe('VCKitVerifiableCredentialService', () => {
       // Verify the issue body contains credential with status and correct proof format
       const issueCallArgs = mockFetch.mock.calls[1];
       const issueBody = JSON.parse(issueCallArgs[1].body);
-      expect(issueBody.credential.credentialStatus).toEqual(issuedCredentialStatus);
+      expect(issueBody.credential.credentialStatus).toEqual(mockCredentialStatus);
       expect(issueBody.options.proofFormat).toBe('EnvelopingProofJose');
 
       // Returns the enveloped credential
