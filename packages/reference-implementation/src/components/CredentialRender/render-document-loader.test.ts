@@ -9,6 +9,30 @@ const findBundledV080 = () =>
 
 const neverSettles = () => new Promise<RenderRemoteDocument>(() => undefined);
 
+/** A promise the test settles by hand, to order the live load and the lookup. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+/** Tracks whether a loader call has settled, without consuming its outcome. */
+function track<T>(promise: Promise<T>) {
+  const state = { settled: false };
+  promise.then(
+    () => (state.settled = true),
+    () => (state.settled = true),
+  );
+  return state;
+}
+
+const fallbackWarnings = (warn: jest.SpyInstance) =>
+  warn.mock.calls.filter(([message]) => String(message).startsWith('Rendering with the bundled copy'));
+
 describe('createRenderDocumentLoader', () => {
   let warn: jest.SpyInstance;
 
@@ -117,5 +141,145 @@ describe('createRenderDocumentLoader', () => {
 
     answer(liveDocument);
     await expect(result).resolves.toBe(liveDocument);
+  });
+
+  // A late live answer is what the reader would have got without the
+  // fallback, so a slow lookup must not delay it or replace it.
+  it('returns a live document that arrives after the timeout while a bundled copy is still being looked up', async () => {
+    jest.useFakeTimers();
+    const live = deferred<RenderRemoteDocument>();
+    const lookup = deferred<Record<string, unknown> | undefined>();
+    const liveDocument = { documentUrl: V080_CONTEXT, document: { marker: 'late live' } };
+    const load = createRenderDocumentLoader({ live: () => live.promise, findBundled: () => lookup.promise });
+
+    const result = load(V080_CONTEXT);
+    const state = track(result);
+    await jest.advanceTimersByTimeAsync(11_000);
+    live.resolve(liveDocument);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(state.settled).toBe(true);
+    lookup.resolve(BUNDLED_CONTEXT);
+
+    await expect(result).resolves.toBe(liveDocument);
+    expect(fallbackWarnings(warn)).toHaveLength(0);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('serves a bundled copy found after the timeout while the live load is still pending, with one warning', async () => {
+    jest.useFakeTimers();
+    const live = deferred<RenderRemoteDocument>();
+    const load = createRenderDocumentLoader({ live: () => live.promise, findBundled: findBundledV080() });
+
+    const result = load(V080_CONTEXT);
+    await jest.advanceTimersByTimeAsync(LIVE_LOAD_TIMEOUT_MS);
+    live.resolve({ documentUrl: V080_CONTEXT, document: { marker: 'late live' } });
+
+    await expect(result).resolves.toEqual({ contextUrl: null, documentUrl: V080_CONTEXT, document: BUNDLED_CONTEXT });
+    expect(fallbackWarnings(warn)).toHaveLength(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('returns a late live document, with no warning, for a URL the bundle does not carry', async () => {
+    jest.useFakeTimers();
+    const live = deferred<RenderRemoteDocument>();
+    const liveDocument = { documentUrl: UNBUNDLED, document: { marker: 'late live' } };
+    const load = createRenderDocumentLoader({ live: () => live.promise, findBundled: findBundledV080() });
+
+    const result = load(UNBUNDLED);
+    await jest.advanceTimersByTimeAsync(11_000);
+    live.resolve(liveDocument);
+
+    await expect(result).resolves.toBe(liveDocument);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps waiting on a hung live load after the lookup misses, with no warning and no timer left running', async () => {
+    jest.useFakeTimers();
+    const findBundled = findBundledV080();
+    const load = createRenderDocumentLoader({ live: neverSettles, findBundled });
+
+    const state = track(load(UNBUNDLED));
+    await jest.advanceTimersByTimeAsync(LIVE_LOAD_TIMEOUT_MS * 3);
+
+    expect(findBundled).toHaveBeenCalledWith(UNBUNDLED);
+    expect(state.settled).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  // A lookup can hang when the bundle chunk never finishes downloading.
+  it('returns a live document that arrives after the timeout while the lookup never settles', async () => {
+    jest.useFakeTimers();
+    const live = deferred<RenderRemoteDocument>();
+    const liveDocument = { documentUrl: V080_CONTEXT, document: { marker: 'late live' } };
+    const load = createRenderDocumentLoader({
+      live: () => live.promise,
+      findBundled: () => new Promise(() => undefined),
+    });
+
+    const result = load(V080_CONTEXT);
+    const state = track(result);
+    await jest.advanceTimersByTimeAsync(11_000);
+    live.resolve(liveDocument);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(state.settled).toBe(true);
+
+    await expect(result).resolves.toBe(liveDocument);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('rethrows the live error once the lookup has missed, when the live load fails after the timeout', async () => {
+    jest.useFakeTimers();
+    const live = deferred<RenderRemoteDocument>();
+    const liveError = new Error('HTTP 503');
+    const load = createRenderDocumentLoader({ live: () => live.promise, findBundled: findBundledV080() });
+
+    const result = load(UNBUNDLED);
+    const settled = expect(result).rejects.toBe(liveError);
+    await jest.advanceTimersByTimeAsync(11_000);
+    live.reject(liveError);
+
+    await settled;
+    expect(warn).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  // Without a bound, a fast live failure plus a hung lookup would leave the
+  // reader on the loading spinner with nothing to report.
+  it('rethrows an early live error once the lookup has run for the timeout without answering', async () => {
+    jest.useFakeTimers();
+    const liveError = new Error('HTTP 403');
+    const load = createRenderDocumentLoader({
+      live: async () => {
+        throw liveError;
+      },
+      findBundled: () => new Promise(() => undefined),
+    });
+
+    const result = load(V080_CONTEXT);
+    const state = track(result);
+    const settled = expect(result).rejects.toBe(liveError);
+    await jest.advanceTimersByTimeAsync(LIVE_LOAD_TIMEOUT_MS - 1);
+    expect(state.settled).toBe(false);
+
+    await jest.advanceTimersByTimeAsync(1);
+    await settled;
+    expect(warn).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    ['live', async (url: string) => ({ documentUrl: url, document: { marker: 'live' } })],
+    [
+      'bundled',
+      async (): Promise<RenderRemoteDocument> => {
+        throw new Error('HTTP 403');
+      },
+    ],
+  ])('returns the requested URL as the documentUrl of a %s document', async (_source, live) => {
+    const load = createRenderDocumentLoader({ live, findBundled: findBundledV080() });
+
+    await expect(load(V080_CONTEXT)).resolves.toMatchObject({ documentUrl: V080_CONTEXT });
   });
 });

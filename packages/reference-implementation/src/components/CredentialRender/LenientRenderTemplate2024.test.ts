@@ -80,6 +80,16 @@ describe('LenientRenderTemplate2024.extractData', () => {
     expect(subject.extractData(expandedV1RenderMethod).url).toBe('https://storage.example.com/templates/dpp.html');
   });
 
+  // schema:url is the last alias, so it can never displace an address an
+  // earlier alias already supplies.
+  it('prefers the UNTP vocabulary url over schema.org url when a render method carries both', () => {
+    const data = {
+      'https://schema.org/url': wrap('https://cdn.example/schema.html'),
+      'https://vocabulary.uncefact.org/untp/url': wrap('https://cdn.example/untp.html'),
+    };
+    expect(subject.extractData(data).url).toBe('https://cdn.example/untp.html');
+  });
+
   it('falls through to the UNTP mediaQuery alias', () => {
     const data = { 'https://vocabulary.uncefact.org/untp/mediaQuery': wrap('@media print {}') };
     expect(subject.extractData(data).mediaQuery).toBe('@media print {}');

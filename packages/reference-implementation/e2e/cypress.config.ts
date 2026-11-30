@@ -318,39 +318,72 @@ function formatCleanupFailures(failures: CleanupFailure[]): string[] {
 }
 
 /**
- * Namespaces this harness has registered with the Identity Resolver and not
- * yet retired, kept on disk so a run that dies before its final cleanup
- * leaves a record the next run acts on. The resolver has no listing the
- * suite could sweep, so this file is the only memory of them.
+ * Resources this harness has created outside the RI and not yet retired,
+ * kept on disk so a run that dies before its final cleanup leaves a record
+ * the next run acts on. Neither the Identity Resolver nor the storage
+ * service has a listing the suite could sweep, so these files are the only
+ * memory of them. Each records a resource before the request that creates
+ * it.
  */
 const NAMESPACE_LEDGER = path.resolve(__dirname, '.e2e-run-state', 'resolver-namespaces.json');
+/** Storage objects written directly to the storage service, by their DELETE URL. */
+const STORAGE_OBJECT_LEDGER = path.resolve(__dirname, '.e2e-run-state', 'storage-objects.json');
 
-function readNamespaceLedger(): string[] {
+function readLedger(ledger: string): string[] {
   try {
-    const parsed = JSON.parse(fs.readFileSync(NAMESPACE_LEDGER, 'utf8')) as unknown;
+    const parsed = JSON.parse(fs.readFileSync(ledger, 'utf8')) as unknown;
     return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string') : [];
   } catch {
     return [];
   }
 }
 
-function writeNamespaceLedger(namespaces: string[]): void {
-  fs.mkdirSync(path.dirname(NAMESPACE_LEDGER), { recursive: true });
-  fs.writeFileSync(NAMESPACE_LEDGER, JSON.stringify([...new Set(namespaces)], null, 2));
+function writeLedger(ledger: string, entries: string[]): void {
+  fs.mkdirSync(path.dirname(ledger), { recursive: true });
+  fs.writeFileSync(ledger, JSON.stringify([...new Set(entries)], null, 2));
 }
 
 async function retireRecordedNamespaces(current: string): Promise<string[]> {
   const errors: string[] = [];
   const remaining: string[] = [];
-  for (const namespace of [...new Set([...readNamespaceLedger(), current])]) {
+  for (const namespace of [...new Set([...readLedger(NAMESPACE_LEDGER), current])]) {
     const error = await cleanupIdentityResolverNamespace(namespace);
     if (error) {
       errors.push(`Identity Resolver cleanup (${namespace}): ${error}`);
       remaining.push(namespace);
     }
   }
-  writeNamespaceLedger(remaining);
+  writeLedger(NAMESPACE_LEDGER, remaining);
   return errors;
+}
+
+async function retireRecordedStorageObjects(): Promise<string[]> {
+  const errors: string[] = [];
+  const remaining: string[] = [];
+  for (const url of readLedger(STORAGE_OBJECT_LEDGER)) {
+    const error = await deleteStorageObject(url);
+    if (error) {
+      errors.push(`Storage cleanup (${url}): ${error}`);
+      remaining.push(url);
+    }
+  }
+  writeLedger(STORAGE_OBJECT_LEDGER, remaining);
+  return errors;
+}
+
+async function deleteStorageObject(url: string): Promise<string | undefined> {
+  try {
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: { 'X-API-Key': process.env.E2E_STORAGE_API_KEY || 'test123' },
+    });
+    // An object the run never stored, or one already deleted, is a clean state.
+    if (response.ok || response.status === 404) return undefined;
+    const body = await response.text();
+    return `DELETE returned ${response.status}${body ? ` ${body.slice(0, 500)}` : ''}`;
+  } catch (error) {
+    return `DELETE failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
 }
 
 async function cleanupIdentityResolverNamespace(namespace: string): Promise<string | undefined> {
@@ -512,6 +545,7 @@ export default defineConfig({
         // the namespace. It is retired the same way here, together with any
         // namespace an earlier run failed to retire.
         cleanupErrors.push(...(await retireRecordedNamespaces(`e2e-pub-${RUN_TAG}`)));
+        cleanupErrors.push(...(await retireRecordedStorageObjects()));
 
         // Fresh service-account tokens for the proof as well: cleanup may
         // have outlived the ones it started with.
@@ -551,14 +585,29 @@ export default defineConfig({
           // Recorded before anything is registered, so a run killed mid-way
           // still leaves the namespace for the next run to retire; earlier
           // runs' leftovers are retired now.
-          const earlier = readNamespaceLedger();
-          writeNamespaceLedger([...earlier, `e2e-pub-${RUN_TAG}`]);
+          const earlier = readLedger(NAMESPACE_LEDGER);
+          writeLedger(NAMESPACE_LEDGER, [...earlier, `e2e-pub-${RUN_TAG}`]);
           const errors = await retireRecordedNamespaces(`e2e-pub-${RUN_TAG}`);
-          writeNamespaceLedger([...readNamespaceLedger(), `e2e-pub-${RUN_TAG}`]);
+          writeLedger(NAMESPACE_LEDGER, [...readLedger(NAMESPACE_LEDGER), `e2e-pub-${RUN_TAG}`]);
           if (errors.length > 0) {
             throw new Error(`Earlier runs' Identity Resolver namespaces could not be retired:\n${errors.join('\n')}`);
           }
+          const storageErrors = await retireRecordedStorageObjects();
+          if (storageErrors.length > 0) {
+            throw new Error(`Earlier runs' storage objects could not be deleted:\n${storageErrors.join('\n')}`);
+          }
           await ensureServiceAccountActors();
+          return null;
+        },
+        recordStorageObject(url: string) {
+          writeLedger(STORAGE_OBJECT_LEDGER, [...readLedger(STORAGE_OBJECT_LEDGER), url]);
+          return null;
+        },
+        async retireStorageObjects() {
+          const errors = await retireRecordedStorageObjects();
+          if (errors.length > 0) {
+            throw new Error(`Storage objects could not be deleted:\n${errors.join('\n')}`);
+          }
           return null;
         },
         async cleanupE2ERunData() {

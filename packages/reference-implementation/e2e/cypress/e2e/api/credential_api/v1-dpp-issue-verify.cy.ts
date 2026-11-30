@@ -16,6 +16,7 @@ import { decodeStoredCredential } from '../../../support/stored-credential';
 import { readV070CredentialPayload } from '../../../support/v0.7-credential-payload';
 
 const V080_CONTEXT = 'https://vocabulary.uncefact.org/untp/0.8.0/context/';
+const V080_CONTEXT_FILE = '../../untp-utils/artefacts/context/untp/0.8.0/untp.json';
 const FALLBACK_WARNING = `Rendering with the bundled copy of ${V080_CONTEXT}`;
 
 // Values from the upstream battery sample
@@ -25,6 +26,14 @@ const PARTY_DID = 'did:web:sample-battery.example.com';
 const FACILITY_URL = 'https://facility-register.example.com/fac-003';
 const FACILITY_NAME = 'Sample Battery Factory';
 const MATERIAL_WITHOUT_FLAG = 'Copper cathode';
+const HAZARDOUS_MATERIAL = 'Cobalt sulphate';
+// Whole performance lines as the 0.8.0 template prints a claimed performance
+// ("<metric>: <value> <unit>, score <code>"), so a different score, or
+// "non-compliant", cannot pass.
+const CARBON_FOOTPRINT_LINE = 'Product Carbon Footprint: 61 KGM, score B';
+const DUE_DILIGENCE_LINE = 'Supplier Due Diligence Coverage: score compliant';
+
+const DIGEST_ERROR = 'Error: Template hash does not match the provided digest';
 
 // SHA-256 of the empty string as a base58btc multihash: a well-formed digest
 // that cannot match any real template.
@@ -42,6 +51,21 @@ function storageApiSegment(): string {
   const version = config.services.storage.apiVersion;
   const [major] = version.split('.');
   return major === '3' ? version : `v${major}`;
+}
+
+/** Answers the 0.8.0 context request from the bundled copy, as a working vocabulary host would. */
+function serveV080Context(alias?: string) {
+  cy.readFile(V080_CONTEXT_FILE).then((context) => {
+    const route = cy.intercept(
+      { method: 'GET', url: V080_CONTEXT },
+      {
+        statusCode: 200,
+        body: context,
+        headers: { 'content-type': 'application/ld+json', 'access-control-allow-origin': '*' },
+      },
+    );
+    if (alias) route.as(alias);
+  });
 }
 
 /** Opens a verify link with the page's console warnings and verify response captured. */
@@ -85,7 +109,14 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
   let defaultDidValue: string;
   let renderMethod: RenderMethod;
   let passport: IssuedPassport;
-  const storedObjects: Array<{ bucket: string; id: string }> = [];
+
+  // The Cypress browser runs on the test runner, outside the stack's network
+  // and DNS, so without this every render would fetch the context from the
+  // public vocabulary host. The tests about loading the context register
+  // their own answer, which takes precedence over this one.
+  beforeEach(() => {
+    serveV080Context();
+  });
 
   function issueV1Passport(caseName: string, adjust?: (payload: Record<string, any>) => void) {
     return readV070CredentialPayload({
@@ -163,16 +194,10 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
     );
   });
 
+  // Deletes the storage objects recorded in the run state, and fails this
+  // hook naming any delete the storage service refused.
   after(() => {
-    storedObjects.forEach(({ bucket, id }) => {
-      cy.request({
-        method: 'DELETE',
-        url: `${config.services.storage.publicBaseUrl}/api/${storageApiSegment()}/${bucket}/${id}`,
-        headers: { 'X-API-Key': config.services.storage.apiKey },
-        failOnStatusCode: false,
-        log: false,
-      });
-    });
+    cy.task('retireStorageObjects');
   });
 
   it('issues a v1 passport that lists the 0.8.0 context', () => {
@@ -192,11 +217,17 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
     renderedTemplate().within(() => {
       cy.contains(PRODUCT_NAME).should('be.visible');
       cy.contains(/\b150\s*Ah\b/).should('be.visible');
-      cy.contains('article', 'Product Carbon Footprint').invoke('text').should('match', /\bB\b/);
-      cy.contains('article', 'Supplier Due Diligence Coverage').should('contain.text', 'compliant');
+      cy.contains('p.performance-item', 'Product Carbon Footprint:')
+        .should('be.visible')
+        .and('have.text', CARBON_FOOTPRINT_LINE);
+      cy.contains('p.performance-item', 'Supplier Due Diligence Coverage:')
+        .should('be.visible')
+        .and('have.text', DUE_DILIGENCE_LINE);
+      // The sample's recycled fraction for graphite is 0; anchored so that
+      // "Recycled 0.5" cannot pass.
       cy.contains('article', 'Graphite (anode material)')
-        .invoke('text')
-        .should('match', /Recycled\s+0\b/);
+        .contains('p.composition-tag-item', /^Recycled 0$/)
+        .should('be.visible');
       cy.get(`a[href="${FACILITY_URL}"]`).should('be.visible').and('contain.text', FACILITY_NAME);
     });
   });
@@ -216,7 +247,7 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
     });
   });
 
-  it('shows no hazard statement for a material with no hazardous flag', () => {
+  it('shows no hazard statement for a material with no hazardous flag, and shows one for a hazardous material', () => {
     issueV1Passport('absent-flag', (payload) => {
       const material = (payload.credentialSubject.materialProvenance as Array<Record<string, unknown>>).find(
         (entry) => entry.name === MATERIAL_WITHOUT_FLAG,
@@ -232,6 +263,16 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
           // innerText leaves out what is not displayed.
           cy.root().then(($row) => expect(($row[0] as HTMLElement).innerText).not.to.match(/Hazard/));
         });
+        // Positive control on the same page: the sample marks cobalt sulphate
+        // hazardous, and the template shows that flag as "Yes" through CSS.
+        cy.contains('article', HAZARDOUS_MATERIAL)
+          .contains('p.composition-tag-item', 'Hazard')
+          .should('be.visible')
+          .and(($flag) => {
+            const flag = $flag[0] as HTMLElement;
+            const afterContent = flag.ownerDocument.defaultView!.getComputedStyle(flag, '::after').content;
+            expect(afterContent, 'hazard flag value').to.eq('"Yes"');
+          });
       });
     });
   });
@@ -242,7 +283,12 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
     }).then((issued) => {
       openVerifyPage(verifyUrl(issued.storageUri, issued.digestMultibase));
       expectVerifiedCredentialRows(VALID_FROM);
-      renderedTemplate().should('contain.text', 'Error: Template hash does not match the provided digest');
+      // innerText holds only what is displayed, so a hidden error cannot pass.
+      renderedTemplate()
+        .should('be.visible')
+        .and(($panel) => {
+          expect(($panel[0] as HTMLElement).innerText.trim(), 'displayed panel text').to.eq(DIGEST_ERROR);
+        });
       cy.get('[data-testid="rendered-template"]').should('not.contain.text', PRODUCT_NAME);
     });
   });
@@ -262,6 +308,12 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
       const bucket = config.services.storage.publicBucket;
       // The storage service takes a UUID as the object id.
       const id = crypto.randomUUID();
+      // Recorded before the write, so an object stored by a request whose
+      // answer is lost, or by a run that dies, is still deleted later.
+      cy.task(
+        'recordStorageObject',
+        `${config.services.storage.publicBaseUrl}/api/${storageApiSegment()}/${bucket}/${id}`,
+      );
       cy.request({
         method: 'POST',
         url: `${config.services.storage.publicBaseUrl}/api/${storageApiSegment()}/public`,
@@ -270,7 +322,6 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
         log: false,
       }).then((storeResponse) => {
         expect(storeResponse.status).to.be.within(200, 299);
-        storedObjects.push({ bucket, id });
         // The link names an object stored just above under a fresh id, so no
         // earlier page load can have asked the verify endpoint about it.
         openVerifyPage(verifyUrl(storeResponse.body.uri, storeResponse.body.digestMultibase));
@@ -297,6 +348,12 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
         body: { value: true },
       }).then((revokeResponse) => {
         expect(revokeResponse.status).to.eq(200);
+        // The RI's own record of the revocation, independent of what the
+        // verify endpoint answers below.
+        cy.request(`/api/v1/library/${passport.credentialId}`).then((libraryResponse) => {
+          expect(libraryResponse.status).to.eq(200);
+          expect(libraryResponse.body.lifecycle, 'library lifecycle').to.eq('revoked');
+        });
         // Earlier tests open this same link while the passport is still valid.
         // The verify page asks the endpoint on every load, and a reply from
         // before the revocation says verified, so asserting on this reply's
@@ -322,16 +379,7 @@ describe('UNTP v1 product passport issue, verify and render', { testIsolation: f
     });
 
     it('uses the live context when the vocabulary host answers', () => {
-      cy.readFile('../../untp-utils/artefacts/context/untp/0.8.0/untp.json').then((context) => {
-        cy.intercept(
-          { method: 'GET', url: V080_CONTEXT },
-          {
-            statusCode: 200,
-            body: context,
-            headers: { 'content-type': 'application/ld+json', 'access-control-allow-origin': '*' },
-          },
-        ).as('liveContext');
-      });
+      serveV080Context('liveContext');
       openVerifyPage(verifyUrl(fallbackPassport.storageUri, fallbackPassport.digestMultibase));
       cy.wait('@liveContext', { timeout: 60000 });
       renderedTemplate().should('contain.text', PRODUCT_NAME);

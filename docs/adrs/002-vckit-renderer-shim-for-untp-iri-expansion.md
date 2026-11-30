@@ -2,7 +2,7 @@
 
 - **Date:** 2026-05-12
 - **Status:** proposed
-- **Update (2026-11-30):** The URL alias list also carries `https://schema.org/url`, because the UNTP 0.8.0 context maps the `RenderTemplate2024` `url` term to `schema:url`. The component also passes the renderer a document loader that wraps the renderer's own `defaultDocumentLoader` and serves the bundled copy of a context from `@uncefact/untp-utils` when the live load fails or takes longer than 10 seconds (see `render-document-loader.ts` beside the component). The decision to keep the shim in the consumer is unchanged. The loader needs `@uncefact/vckit-renderer` with the `documentLoader` option, uncefact/project-vckit#312.
+- **Update (2026-11-30):** The URL alias list also carries `https://schema.org/url`, because the UNTP 0.8.0 context maps the `RenderTemplate2024` `url` term to `schema:url`. The component also passes the renderer a document loader (`render-document-loader.ts` beside the component), which needs `@uncefact/vckit-renderer` with the `documentLoader` option, uncefact/project-vckit#312. The fallback policy for the verify page is recorded separately once it is decided.
 
 ## Context
 

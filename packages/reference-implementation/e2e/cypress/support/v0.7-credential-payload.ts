@@ -14,7 +14,11 @@ export type V070CredentialPayloadOptions = {
 
 // The 0.8.0 samples are the upstream instances from the specification
 // repository, reformatted by the repository formatter with their content
-// unchanged, so they are kept apart from the render templates.
+// unchanged, so they are kept apart from the render templates. The battery
+// passport is artefacts/samples/v0.8.0/dpp/DigitalProductPassport_battery_instance.json
+// from https://opensource.unicc.org/un/unece/uncefact/spec-untp at commit
+// 4e2fc6e2d5f6e1829e16b0a5cc4506d2cb6b2300, the commit the 0.8.0 bundle in
+// untp-utils is pinned to.
 const V080_SAMPLES: Record<string, string> = {
   digital_product_passport: 'cypress/fixtures/untp-v0.8.0/DigitalProductPassport_battery_instance.json',
 };
