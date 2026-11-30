@@ -36,7 +36,12 @@ function render(passport: Passport): { html: string; root: HTMLElement } {
 
 const text = (element: Element | null | undefined) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-/** Whether the element and every ancestor are displayed under the template's own stylesheet. */
+/**
+ * Whether the element and every ancestor are displayed under the template's own stylesheet.
+ *
+ * The simulated DOM applies the stylesheet's rules in source order without weighing selector
+ * specificity, so the visibility checks here do not replace looking at the page in a browser.
+ */
 function isShown(element: Element): boolean {
   for (let current: Element | null = element; current; current = current.parentElement) {
     if (getComputedStyle(current).display === 'none') return false;
@@ -113,6 +118,17 @@ describe('v0.8.0 digital product passport template', () => {
 
       expect(text(rowValue(root, 'temperatureRangeIdleState'))).toBe('-20 to 50 CEL');
     });
+
+    it('prints a plain text or number characteristic as its value', () => {
+      const passport = examplePassport();
+      passport.credentialSubject.characteristics.chemistry = 'NMC 811';
+      passport.credentialSubject.characteristics.cellCount = 96;
+
+      const { root } = render(passport);
+
+      expect(text(rowValue(root, 'chemistry'))).toBe('NMC 811');
+      expect(text(rowValue(root, 'cellCount'))).toBe('96');
+    });
   });
 
   describe('claimed performance', () => {
@@ -129,14 +145,14 @@ describe('v0.8.0 digital product passport template', () => {
       const passport = examplePassport();
       const [carbon] = passport.credentialSubject.performanceClaim;
       carbon.claimedPerformance = [
-        { ...carbon.claimedPerformance[0], determination: 'within limit' },
+        { ...carbon.claimedPerformance[0], determination: 'conditional' },
         { determination: 'pass', qualitativeFinding: 'All cells passed the abuse tests.' },
       ];
 
       const { root } = render(passport);
 
       expect(performanceLines(root, 'Battery Carbon Footprint')).toEqual([
-        'Product Carbon Footprint: 61 KGM, score B, within limit',
+        'Product Carbon Footprint: 61 KGM, score B, conditional',
         'Determination: pass',
         'All cells passed the abuse tests.',
       ]);

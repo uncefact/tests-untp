@@ -66,7 +66,7 @@ UNTP has not yet tagged its v1 release. Until it does, the Reference Implementat
 
 The seed also uploads the v1 default render template and records it as this model's system default. Like every seeded data model, it is created once: a later seed finds the row by its id and leaves its name and addresses as they are, even when a newer release changes them, and the render template is also uploaded once and is not refreshed by a later seed.
 
-When UNTP tags the release, a later version of the Reference Implementation replaces this row with the released one under the same id. The id stays the same because deleting a data model also deletes its render templates and every extension built on it.
+This row is a pre-release of the v1 candidate. When UNTP tags the release, a later version of the Reference Implementation adds the released version. How this row is treated then is tracked in [#1238](https://github.com/uncefact/tests-untp/issues/1238).
 
 ## Further reading
 

@@ -725,11 +725,10 @@ export async function main() {
         shortCode: 'dte',
         templateDir: 'digital_traceability_event',
       },
-      // UNTP v1 before its release is tagged. The released version's row takes
-      // over these ids in place (#1238), because deleting a data model row
-      // cascades to its render templates and to the extensions built on it.
-      // The specification page for this version is not at the computed
-      // address, so the entry sets it.
+      // A pre-release of the UNTP v1 candidate, seeded before UNTP tags the
+      // release. A later Reference Implementation release adds the released
+      // version. The specification page for this version is not at the
+      // computed address, so the entry sets it.
       {
         id: 'cpefyrmx8vbbb1g5qrintx9vf',
         templateId: 'cotkkftmki4dfaaizo1smcwkx',
