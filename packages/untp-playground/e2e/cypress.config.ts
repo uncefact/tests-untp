@@ -17,6 +17,9 @@ export default defineConfig({
       openMode: 0,
     },
     defaultCommandTimeout: 10000,
-    defaultBrowser: 'chrome',
+    // Runs in the Electron browser bundled with Cypress. Chrome 158 refuses the storage reset Cypress 13 sends
+    // between specs, so a run stops at its second spec with "* is not a valid URL"
+    // (cypress-io/cypress#35195). Return to 'chrome' when Cypress is upgraded to a release with the fix (#1246).
+    defaultBrowser: 'electron',
   },
 });
