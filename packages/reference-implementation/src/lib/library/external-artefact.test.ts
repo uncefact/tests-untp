@@ -61,6 +61,8 @@ import {
   ExternalContentKind,
 } from '@/lib/prisma/generated';
 import { captureExternalDetails, readExternalArtefact } from './external-artefact';
+// The repository's 0.6.1 battery passport, whose subject wraps the product.
+import batteryPassport061 from '@/templates/v0.6.1/digital_product_passport/example-data.json';
 
 const traceExporter = new tracing.InMemorySpanExporter();
 const traceSdk = new NodeSDK({
@@ -496,6 +498,58 @@ describe('captureExternalDetails', () => {
     expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
     expect(result.capture.coreDataModelVersion).toBe('0.8.0');
     expect(result.capture.fields?.subjectName).toBe('Battery pack');
+  });
+
+  it('extracts the 0.6.1 battery passport at 0.6.1 with the product its subject wraps', () => {
+    // Fails if the 0.6.1 passport stops reaching the 0.6.1 bridge, which
+    // reads the product out of the wrapper subject.
+    const result = captureExternalDetails(decoded(batteryPassport061));
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.6.1');
+    expect(result.capture.fields?.subjectId).toBe('https://id.gs1.org/01/09520123456788/21/12345');
+    expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
+  });
+
+  it('refuses the 0.6.1 battery passport as ambiguous when the 0.8.0 context is appended', () => {
+    // Fails if either declared address is preferred. Choosing 0.8.0 would
+    // store the wrapper id example:product/1234 with no product name.
+    const result = captureExternalDetails(
+      decoded({
+        ...batteryPassport061,
+        '@context': [...batteryPassport061['@context'], 'https://vocabulary.uncefact.org/untp/0.8.0/context/'],
+      }),
+    );
+
+    expect(result.capture).toEqual({
+      status: CredentialDetailsStatus.EXTRACTION_FAILED,
+      error: CredentialDetailsError.BRIDGE_ERROR,
+    });
+    expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.1, 0.8.0');
+  });
+
+  it('refuses the 0.6.1 battery passport as this system issues it, with the 0.8.0 context appended, as ambiguous', () => {
+    // A 0.6.1 passport issued here carries the seeded data model's /context/
+    // spelling. Fails if that spelling stops counting as a declared 0.6.1
+    // address, which would let the 0.8.0 address decide alone and store the
+    // wrapper id example:product/1234 with no product name.
+    const result = captureExternalDetails(
+      decoded({
+        ...batteryPassport061,
+        '@context': [
+          VC_CONTEXT,
+          'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/context/',
+          'https://vocabulary.uncefact.org/untp/0.8.0/context/',
+        ],
+      }),
+    );
+
+    expect(result.capture).toEqual({
+      status: CredentialDetailsStatus.EXTRACTION_FAILED,
+      error: CredentialDetailsError.BRIDGE_ERROR,
+    });
+    expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.1, 0.8.0');
   });
 
   it('fails when the @context names two registered versions', () => {

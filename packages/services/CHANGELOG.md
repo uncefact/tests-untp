@@ -27,6 +27,11 @@ version numbers follow semantic versioning. The package ships via the
 ### Added
 
 - **cvc:** the scheme-document ingest input accepts `allowPrivateAddresses` and forwards it to the guarded fetch.
+- **data-model-bridges:** the registry holds a Digital Product Passport `0.8.0`
+  bridge, the version upstream gives the UNTP v1 candidate. It only extracts:
+  it reuses the v0.7.0 extractor, the subject summary reads the top-level `id`
+  and `name`, and `buildSubject` throws `SubjectBuildingNotSupportedError`,
+  which the package entry and the `./data-model-bridges` entry export.
 - **data-model-bridges:** the v0.7.0 DCC extractor projects `profileScore` and per-assessment `assessedScores` only when present, with source-map entries for each score code.
 - **verifiable-credential:** `sign` takes an optional second `SignOptions`
   argument. `statusPurposes` names the status purposes to mint and the order
