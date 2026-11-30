@@ -340,16 +340,17 @@ describe('sanitiseTemplate', () => {
   // Such a copy must be accepted, keep its Handlebars expressions, its CSS and
   // its data: images when sanitised, and leave nothing runnable, and sanitising
   // that output again must not change it.
-  it.each(
-    [
+  it.each([
+    ...[
       'digital_conformity_credential',
       'digital_facility_record',
       'digital_identity_anchor',
       'digital_product_passport',
       'digital_traceability_event',
-    ].map((name) => [name]),
-  )('keeps the content of the bundled v0.7.0 %s template and leaves its stored form unchanged', (name) => {
-    const bundled = readFileSync(join(__dirname, '../../templates/v0.7.0', name, 'template.hbs'), 'utf8');
+    ].map((name) => ['v0.7.0', name]),
+    ['v0.8.0', 'digital_product_passport'],
+  ])('keeps the content of the bundled %s %s template and leaves its stored form unchanged', (version, name) => {
+    const bundled = readFileSync(join(__dirname, '../../templates', version, name, 'template.hbs'), 'utf8');
     const stored = sanitiseTemplate(bundled);
     const countOf = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
 

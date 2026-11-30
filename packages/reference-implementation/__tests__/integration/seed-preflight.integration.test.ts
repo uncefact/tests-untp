@@ -258,6 +258,24 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
     expect(await prisma.tenant.count({ where: { id: SYSTEM_TENANT_ID } })).toBe(1);
     expect(await prisma.dataModel.count()).toBeGreaterThan(0);
 
+    // The pre-release v1 passport row is what a tenant picks when issuing a
+    // v1 passport, so its stored fields must be the ones the seed entry
+    // declares. Its specification page is not at the address computed from
+    // type and version, so the website address shows the entry's own value
+    // reached the row.
+    const v1Passport = await prisma.dataModel.findUniqueOrThrow({ where: { id: 'cpefyrmx8vbbb1g5qrintx9vf' } });
+    expect(v1Passport).toMatchObject({
+      name: 'Digital Product Passport v1 (pre-release)',
+      credentialType: 'DigitalProductPassport',
+      version: '0.8.0',
+      tenantId: SYSTEM_TENANT_ID,
+      isExtension: false,
+      parentConfigId: null,
+      schemaUrl: 'https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json',
+      contextUrl: 'https://vocabulary.uncefact.org/untp/0.8.0/context/',
+      websiteUrl: 'https://untp.unece.org/docs/specification/product-passport/',
+    });
+
     // Every category gated on DATA_ENCRYPTION_KEY (unset) or SYSTEM_DID
     // (unset) is absent.
     expect(await prisma.serviceInstance.count()).toBe(0);
@@ -502,9 +520,9 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
 
       expect(summary.categoriesPartial).toContain('renderTemplates');
       expect(summary.categoriesSeeded).not.toContain('renderTemplates');
-      // 14 of the 15 core data models' templates are still missing; only
+      // 15 of the 16 core data models' templates are still missing; only
       // the one this test made "exist" is absent from the skipped list.
-      expect(summary.partialDetails.renderTemplates.length).toBe(14);
+      expect(summary.partialDetails.renderTemplates.length).toBe(15);
       expect(
         summary.partialDetails.renderTemplates.some(
           (detail) => detail.includes(targetCredentialType) && detail.includes(targetVersion),

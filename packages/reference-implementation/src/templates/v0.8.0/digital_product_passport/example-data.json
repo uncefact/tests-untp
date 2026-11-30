@@ -1,0 +1,767 @@
+{
+  "type": ["DigitalProductPassport", "VerifiableCredential"],
+  "@context": ["https://www.w3.org/ns/credentials/v2", "https://vocabulary.uncefact.org/untp/0.8.0/context/"],
+  "id": "https://credentials.sample-battery.example.com/dpp/bat-75kwh-2025",
+  "issuer": {
+    "type": ["Party"],
+    "id": "did:web:sample-battery.example.com",
+    "name": "Sample Battery Mfg GmbH",
+    "alsoKnownAs": [
+      {
+        "type": ["Party"],
+        "id": "https://sample-register.example.com/companies/BAT-001",
+        "name": "Sample Battery Mfg GmbH",
+        "registeredId": "BAT-001",
+        "idScheme": {
+          "type": ["IdentifierScheme"],
+          "id": "https://sample-register.example.com",
+          "name": "Sample Commercial Register"
+        }
+      }
+    ]
+  },
+  "validFrom": "2025-03-01T00:00:00Z",
+  "validUntil": "2035-03-01T00:00:00Z",
+  "name": "Digital Product Passport — 75 kWh Li-ion Battery Pack",
+  "issuingSoftware": {
+    "id": "https://sample-software-vendor.example.com/.well-known/untp/software/passport-builder/2026.04.1",
+    "name": "Sample Passport Builder",
+    "version": "2026.04.1",
+    "vendor": {
+      "id": "did:web:sample-software-vendor.example.com",
+      "name": "Sample Software Vendor Inc"
+    }
+  },
+  "credentialSubject": {
+    "type": ["Product"],
+    "id": "https://id.sample-battery.example.com/product/bat-75kwh-2025",
+    "name": "75 kWh Li-ion Battery Pack",
+    "description": "75 kWh NMC 811 lithium-ion battery pack for electric vehicle applications. Assembled at the Sample Battery Factory in Salzgitter, Germany. Energy density 166 Wh/kg, designed for 1500+ charge cycles.",
+    "idScheme": {
+      "type": ["IdentifierScheme"],
+      "id": "https://id.sample-battery.example.com",
+      "name": "Sample Product Identifier Scheme"
+    },
+    "modelNumber": "BAT-NMC811-75",
+    "batchNumber": "2025-SZG-0342",
+    "itemNumber": "BAT-75-2025-00471",
+    "idGranularity": "item",
+    "productCategory": [
+      {
+        "type": ["Classification"],
+        "code": "46410",
+        "name": "Primary cells and primary batteries",
+        "definition": "Primary cells and primary batteries and parts thereof.",
+        "idScheme": {
+          "type": ["IdentifierScheme"],
+          "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+          "name": "UN Central Product Classification (CPC)"
+        }
+      }
+    ],
+    "characteristics": {
+      "batteryChemistry": "NMC 811 (LiNi0.8Mn0.1Co0.1O2)",
+      "batteryCategory": "EV",
+      "ratedCapacity": {
+        "value": 150,
+        "unit": "Ah"
+      },
+      "certifiedUsableEnergy": {
+        "value": 75,
+        "unit": "kWh"
+      },
+      "nominalVoltage": {
+        "value": 400,
+        "unit": "V"
+      },
+      "minimumVoltage": {
+        "value": 280,
+        "unit": "V"
+      },
+      "maximumVoltage": {
+        "value": 450,
+        "unit": "V"
+      },
+      "originalPowerCapability": {
+        "value": 250000,
+        "unit": "W"
+      },
+      "maximumPermittedPower": {
+        "value": 270000,
+        "unit": "W"
+      },
+      "initialInternalResistance": {
+        "cell": {
+          "value": 0.8,
+          "unit": "mOhm"
+        },
+        "pack": {
+          "value": 45,
+          "unit": "mOhm"
+        }
+      },
+      "expectedLifetimeYears": 15,
+      "expectedLifetimeCycles": 1500,
+      "capacityThresholdForExhaustion": 80,
+      "temperatureRangeIdleState": {
+        "lower": -20,
+        "upper": 50,
+        "unit": "CEL"
+      },
+      "initialSelfDischargeRate": {
+        "value": 2,
+        "unit": "%/month"
+      },
+      "initialRoundTripEnergyEfficiency": 95,
+      "extinguishingAgent": "Class D dry powder or CO2",
+      "warrantyPeriodMonths": 96
+    },
+    "relatedDocument": [
+      {
+        "linkURL": "https://credentials.sample-vap-cab.example.com/dcc/battery-003",
+        "linkName": "RBA VAP Certification — Sample Battery Factory",
+        "mediaType": "application/ld+json",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/dcc"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/dismantling/BAT-NMC811-75-manual.pdf",
+        "linkName": "Dismantling and Disassembly Manual",
+        "mediaType": "application/pdf",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/dismantling-info"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/due-diligence/2025-report.pdf",
+        "linkName": "Supply Chain Due Diligence Report 2025",
+        "mediaType": "application/pdf",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/due-diligence-report"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/carbon-footprint/BAT-NMC811-75-study.pdf",
+        "linkName": "Carbon Footprint Study — 75 kWh Battery Pack",
+        "mediaType": "application/pdf",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/carbon-footprint-study"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/spare-parts/BAT-NMC811-75.html",
+        "linkName": "Spare Parts and Service Information",
+        "mediaType": "text/html",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/spare-parts-info"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/safety/BAT-NMC811-75-measures.pdf",
+        "linkName": "Safety Measures",
+        "mediaType": "application/pdf",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/safety-measures"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/end-of-life/battery-collection-guidance.pdf",
+        "linkName": "Battery Collection and End-of-Life Treatment Guidance",
+        "mediaType": "application/pdf",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/end-of-life-info"
+      },
+      {
+        "linkURL": "https://docs.sample-battery.example.com/conformity/eu-doc-BAT-NMC811-75.pdf",
+        "linkName": "EU Declaration of Conformity",
+        "mediaType": "application/pdf",
+        "linkType": "https://test.uncefact.org/vocabulary/link-type/declaration-of-conformity"
+      }
+    ],
+    "relatedParty": [
+      {
+        "role": "manufacturer",
+        "party": {
+          "type": ["Party"],
+          "id": "did:web:sample-battery.example.com",
+          "name": "Sample Battery Mfg GmbH",
+          "registeredId": "BAT-001",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://sample-register.example.com",
+            "name": "Sample Commercial Register"
+          },
+          "registrationCountry": {
+            "countryCode": "DE",
+            "countryName": "Germany"
+          }
+        }
+      }
+    ],
+    "producedAtFacility": {
+      "type": ["Facility"],
+      "id": "https://facility-register.example.com/fac-003",
+      "name": "Sample Battery Factory",
+      "registeredId": "fac-003",
+      "idScheme": {
+        "type": ["IdentifierScheme"],
+        "id": "https://facility-register.example.com",
+        "name": "UNTP Sample Facility Register"
+      }
+    },
+    "productionDate": "2025-03-01",
+    "countryOfProduction": {
+      "countryCode": "DE",
+      "countryName": "Germany"
+    },
+    "dimensions": {
+      "weight": {
+        "value": 450,
+        "unit": "KGM"
+      },
+      "length": {
+        "value": 2100,
+        "unit": "MMT"
+      },
+      "width": {
+        "value": 1500,
+        "unit": "MMT"
+      },
+      "height": {
+        "value": 150,
+        "unit": "MMT"
+      }
+    },
+    "materialProvenance": [
+      {
+        "name": "Copper cathode",
+        "originCountry": {
+          "countryCode": "JP",
+          "countryName": "Japan"
+        },
+        "materialType": {
+          "type": ["Classification"],
+          "code": "41521",
+          "name": "Unwrought copper",
+          "definition": "Copper, unrefined; copper anodes for electrolytic refining; refined copper and copper alloys, unwrought.",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+            "name": "UN Central Product Classification (CPC)"
+          }
+        },
+        "massFraction": 0.08,
+        "mass": {
+          "value": 36,
+          "unit": "KGM"
+        },
+        "recycledMassFraction": 0.12,
+        "hazardous": false
+      },
+      {
+        "name": "Cobalt sulphate",
+        "originCountry": {
+          "countryCode": "CD",
+          "countryName": "Congo (Democratic Republic of the)"
+        },
+        "materialType": {
+          "type": ["Classification"],
+          "code": "14210",
+          "name": "Cobalt ores and concentrates",
+          "definition": "Cobalt ores and concentrates.",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+            "name": "UN Central Product Classification (CPC)"
+          }
+        },
+        "massFraction": 0.05,
+        "mass": {
+          "value": 22.5,
+          "unit": "KGM"
+        },
+        "recycledMassFraction": 0.16,
+        "hazardous": true,
+        "substanceOfConcern": [
+          {
+            "type": ["SubstanceOfConcern"],
+            "id": "https://echa.europa.eu/substance-information/-/substanceinfo/100.209.023",
+            "name": "Cobalt sulphate",
+            "substanceIdentifier": "10124-43-3",
+            "idScheme": {
+              "type": ["IdentifierScheme"],
+              "id": "https://commonchemistry.cas.org",
+              "name": "CAS Registry Number"
+            },
+            "regulatoryList": {
+              "type": ["Classification"],
+              "code": "SVHC",
+              "name": "Candidate List of substances of very high concern for Authorisation",
+              "idScheme": {
+                "type": ["IdentifierScheme"],
+                "id": "https://echa.europa.eu/candidate-list-table",
+                "name": "REACH Candidate List"
+              }
+            },
+            "concentration": {
+              "value": 4.8,
+              "unit": "P1"
+            },
+            "substanceLocation": "Cathode active material"
+          }
+        ]
+      },
+      {
+        "name": "Lithium carbonate",
+        "originCountry": {
+          "countryCode": "CL",
+          "countryName": "Chile"
+        },
+        "materialType": {
+          "type": ["Classification"],
+          "code": "14290",
+          "name": "Other non-ferrous metal ores and concentrates",
+          "definition": "Lithium, beryllium, and other non-ferrous metal ores and concentrates.",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+            "name": "UN Central Product Classification (CPC)"
+          }
+        },
+        "massFraction": 0.12,
+        "mass": {
+          "value": 54,
+          "unit": "KGM"
+        },
+        "recycledMassFraction": 0.06,
+        "hazardous": false
+      },
+      {
+        "name": "Nickel sulphate",
+        "originCountry": {
+          "countryCode": "ID",
+          "countryName": "Indonesia"
+        },
+        "materialType": {
+          "type": ["Classification"],
+          "code": "14230",
+          "name": "Nickel ores and concentrates",
+          "definition": "Nickel ores and concentrates.",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+            "name": "UN Central Product Classification (CPC)"
+          }
+        },
+        "massFraction": 0.35,
+        "mass": {
+          "value": 157.5,
+          "unit": "KGM"
+        },
+        "recycledMassFraction": 0.08,
+        "hazardous": false
+      },
+      {
+        "name": "Graphite (anode material)",
+        "originCountry": {
+          "countryCode": "MZ",
+          "countryName": "Mozambique"
+        },
+        "materialType": {
+          "type": ["Classification"],
+          "code": "15310",
+          "name": "Natural graphite",
+          "definition": "Natural graphite.",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+            "name": "UN Central Product Classification (CPC)"
+          }
+        },
+        "massFraction": 0.18,
+        "mass": {
+          "value": 81,
+          "unit": "KGM"
+        },
+        "recycledMassFraction": 0,
+        "hazardous": false
+      },
+      {
+        "name": "Other components (electrolyte, separator, casing, BMS)",
+        "originCountry": {
+          "countryCode": "DE",
+          "countryName": "Germany"
+        },
+        "materialType": {
+          "type": ["Classification"],
+          "code": "46410",
+          "name": "Primary cells and primary batteries",
+          "definition": "Primary cells and primary batteries and parts thereof.",
+          "idScheme": {
+            "type": ["IdentifierScheme"],
+            "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+            "name": "UN Central Product Classification (CPC)"
+          }
+        },
+        "massFraction": 0.22,
+        "mass": {
+          "value": 99,
+          "unit": "KGM"
+        },
+        "recycledMassFraction": 0.25,
+        "hazardous": false
+      }
+    ],
+    "includedComponent": [
+      {
+        "type": ["Component"],
+        "id": "https://id.gs1.org/01/09520123456788",
+        "name": "Lithium-ion cell module, 6.25 kWh",
+        "idScheme": {
+          "type": ["IdentifierScheme"],
+          "id": "https://id.gs1.org/01/",
+          "name": "GS1 GTIN"
+        },
+        "quantity": {
+          "value": 12,
+          "unit": "H87"
+        },
+        "componentPassport": {
+          "linkURL": "https://credentials.sample-battery-manufacturer.example.com/dpp/cell-module-6250",
+          "linkName": "Cell module passport",
+          "linkType": "https://test.uncefact.org/vocabulary/link-type/dpp"
+        },
+        "sparePart": true,
+        "availabilityPeriod": {
+          "startDate": "2026-03-01",
+          "endDate": "2036-03-01"
+        }
+      },
+      {
+        "type": ["Component"],
+        "id": "https://id.gs1.org/01/09520123456795",
+        "name": "Battery management system",
+        "idScheme": {
+          "type": ["IdentifierScheme"],
+          "id": "https://id.gs1.org/01/",
+          "name": "GS1 GTIN"
+        },
+        "quantity": {
+          "value": 1,
+          "unit": "H87"
+        },
+        "sparePart": true,
+        "availabilityPeriod": {
+          "startDate": "2026-03-01",
+          "endDate": "2036-03-01"
+        }
+      },
+      {
+        "type": ["Component"],
+        "name": "Structural pack housing",
+        "quantity": {
+          "value": 1,
+          "unit": "H87"
+        },
+        "sparePart": false
+      }
+    ],
+    "packaging": {
+      "description": "Reinforced steel transit crate with foam inserts",
+      "dimensions": {
+        "weight": {
+          "value": 35,
+          "unit": "KGM"
+        },
+        "length": {
+          "value": 2300,
+          "unit": "MMT"
+        },
+        "width": {
+          "value": 1700,
+          "unit": "MMT"
+        },
+        "height": {
+          "value": 350,
+          "unit": "MMT"
+        }
+      },
+      "materialUsed": [
+        {
+          "name": "Steel crate",
+          "originCountry": {
+            "countryCode": "DE",
+            "countryName": "Germany"
+          },
+          "materialType": {
+            "type": ["Classification"],
+            "code": "41211",
+            "name": "Flat-rolled products of iron or non-alloy steel",
+            "idScheme": {
+              "type": ["IdentifierScheme"],
+              "id": "https://unstats.un.org/unsd/classifications/Econ/cpc/",
+              "name": "UN Central Product Classification (CPC)"
+            }
+          },
+          "massFraction": 0.85,
+          "recycledMassFraction": 0.7,
+          "hazardous": false
+        }
+      ]
+    },
+    "productLabel": [
+      {
+        "name": "CE Marking",
+        "description": "EU conformity marking for the battery pack",
+        "imageData": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "mediaType": "image/png"
+      },
+      {
+        "name": "Separate Collection Symbol",
+        "description": "Crossed-out wheeled bin indicating separate collection requirement per EU Battery Regulation Article 13",
+        "imageData": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "mediaType": "image/png"
+      },
+      {
+        "name": "Carbon Footprint Performance Class",
+        "description": "Battery carbon footprint class label (Class B) per EU Battery Regulation Article 7",
+        "imageData": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "mediaType": "image/png"
+      }
+    ],
+    "performanceClaim": [
+      {
+        "type": ["Claim"],
+        "id": "https://sample-battery.example.com/claims/battery-carbon-2025",
+        "name": "Battery Carbon Footprint",
+        "description": "Cradle-to-gate carbon footprint of the 75 kWh battery pack per kWh of capacity, covering all lifecycle stages as required by EU Battery Regulation Article 7.",
+        "referenceRegulation": [
+          {
+            "type": ["Regulation"],
+            "id": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+            "name": "EU Battery Regulation (EU) 2023/1542"
+          }
+        ],
+        "referenceCriteria": [
+          {
+            "type": ["Criterion"],
+            "criteriaType": "scheme-criterion",
+            "id": "https://sample-scheme.responsiblebusiness.org/criteria/ghg-reporting/v8",
+            "name": "GHG Emissions Reporting (RBA Code of Conduct Section C.1)",
+            "conformityTopic": [
+              {
+                "type": ["ConformityTopic"],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/greenhouse-gas-emissions",
+                "name": "Greenhouse Gas Emissions"
+              }
+            ]
+          }
+        ],
+        "claimDate": "2025-03-01",
+        "claimedPerformance": [
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/product-carbon-footprint",
+              "name": "Product Carbon Footprint"
+            },
+            "measure": {
+              "value": 61,
+              "unit": "KGM"
+            },
+            "score": {
+              "code": "B",
+              "rank": 2,
+              "definition": "Carbon footprint performance class B per EU Battery Regulation"
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "linkURL": "https://credentials.sample-cab.example.com/dcc/carbon-verification-bat-75kwh",
+            "linkName": "Carbon Footprint Verification — Sample CAB",
+            "mediaType": "application/ld+json",
+            "linkType": "https://test.uncefact.org/vocabulary/link-type/dcc"
+          }
+        ],
+        "chainOfCustodyMethod": "mass-balance"
+      },
+      {
+        "type": ["Claim"],
+        "id": "https://sample-battery.example.com/claims/battery-recycled-2025",
+        "name": "Recycled Content — Battery Pack",
+        "description": "Recycled content percentages for critical raw materials (cobalt, lithium, nickel, lead) as required by EU Battery Regulation Article 8.",
+        "referenceRegulation": [
+          {
+            "type": ["Regulation"],
+            "id": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+            "name": "EU Battery Regulation (EU) 2023/1542"
+          }
+        ],
+        "referenceCriteria": [
+          {
+            "type": ["Criterion"],
+            "criteriaType": "scheme-criterion",
+            "id": "https://sample-scheme.responsiblebusiness.org/criteria/recycled-content/v8",
+            "name": "Recycled Content Requirements (RBA Code of Conduct Section C.5)",
+            "conformityTopic": [
+              {
+                "type": ["ConformityTopic"],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/recycled-material-integration",
+                "name": "Recycled Material Integration"
+              }
+            ]
+          }
+        ],
+        "claimDate": "2025-03-01",
+        "claimedPerformance": [
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Recycled Content Percentage"
+            },
+            "measure": {
+              "value": 16,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Cobalt Recycled Content"
+            },
+            "measure": {
+              "value": 16,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Lithium Recycled Content"
+            },
+            "measure": {
+              "value": 6,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/recycled-content-percentage",
+              "name": "Nickel Recycled Content"
+            },
+            "measure": {
+              "value": 8,
+              "unit": "P1"
+            }
+          }
+        ],
+        "chainOfCustodyMethod": "mass-balance"
+      },
+      {
+        "type": ["Claim"],
+        "id": "https://sample-battery.example.com/claims/battery-efficiency-2025",
+        "name": "Round Trip Energy Efficiency",
+        "description": "Initial round trip energy efficiency and projected efficiency at 50% of cycle-life.",
+        "referenceRegulation": [
+          {
+            "type": ["Regulation"],
+            "id": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+            "name": "EU Battery Regulation (EU) 2023/1542"
+          }
+        ],
+        "referenceCriteria": [
+          {
+            "type": ["Criterion"],
+            "criteriaType": "scheme-criterion",
+            "id": "https://sample-scheme.responsiblebusiness.org/criteria/energy-efficiency/v8",
+            "name": "Energy Efficiency (RBA Code of Conduct Section C.3)",
+            "conformityTopic": [
+              {
+                "type": ["ConformityTopic"],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/energy-optimization",
+                "name": "Energy Optimization"
+              }
+            ]
+          }
+        ],
+        "claimDate": "2025-03-01",
+        "claimedPerformance": [
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/energy-intensity",
+              "name": "Initial Round Trip Energy Efficiency"
+            },
+            "measure": {
+              "value": 95,
+              "unit": "P1"
+            }
+          },
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/energy-intensity",
+              "name": "Round Trip Energy Efficiency at 50% Cycle-life"
+            },
+            "measure": {
+              "value": 90,
+              "unit": "P1"
+            }
+          }
+        ]
+      },
+      {
+        "type": ["Claim"],
+        "id": "https://sample-battery.example.com/claims/battery-due-diligence-2025",
+        "name": "Ethical Material Sourcing",
+        "description": "Compliance with supply chain due diligence obligations under EU Battery Regulation Articles 48-52 and OECD Due Diligence Guidance for Responsible Supply Chains of Minerals.",
+        "referenceRegulation": [
+          {
+            "type": ["Regulation"],
+            "id": "https://eur-lex.europa.eu/eli/reg/2023/1542/oj",
+            "name": "EU Battery Regulation (EU) 2023/1542"
+          }
+        ],
+        "referenceStandard": [
+          {
+            "type": ["Standard"],
+            "id": "https://www.oecd.org/corporate/mne/mining.htm",
+            "name": "OECD Due Diligence Guidance for Responsible Supply Chains of Minerals"
+          }
+        ],
+        "referenceCriteria": [
+          {
+            "type": ["Criterion"],
+            "criteriaType": "scheme-criterion",
+            "id": "https://sample-scheme.responsiblebusiness.org/criteria/responsible-minerals/v8",
+            "name": "Responsible Minerals Sourcing (RBA Code of Conduct Section C.7)",
+            "conformityTopic": [
+              {
+                "type": ["ConformityTopic"],
+                "id": "https://test.uncefact.org/vocabulary/conformity-topics/ethical-material-sourcing",
+                "name": "Ethical Material Sourcing"
+              }
+            ]
+          }
+        ],
+        "claimDate": "2025-03-01",
+        "claimedPerformance": [
+          {
+            "metric": {
+              "type": ["PerformanceMetric"],
+              "id": "https://test.uncefact.org/vocabulary/performance-metrics/supplier-due-diligence-coverage",
+              "name": "Supplier Due Diligence Coverage"
+            },
+            "score": {
+              "code": "compliant",
+              "rank": 1,
+              "definition": "Fully compliant with due diligence obligations"
+            }
+          }
+        ],
+        "evidence": [
+          {
+            "linkURL": "https://credentials.sample-cab.example.com/dcc/due-diligence-bat-2025",
+            "linkName": "Third-party Due Diligence Assurance — Sample CAB",
+            "mediaType": "application/ld+json",
+            "linkType": "https://test.uncefact.org/vocabulary/link-type/dcc"
+          }
+        ],
+        "chainOfCustodyMethod": "segregation"
+      }
+    ]
+  }
+}

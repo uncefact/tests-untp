@@ -162,6 +162,7 @@ The `parentConfigId` must reference a core data model created by the default see
 | DigitalProductPassport | 0.6.0 | `cxuj555flzqtp4ldvklv6ya39` |
 | DigitalProductPassport | 0.6.1 | `c1pxfzzkeb86jgeel7hrvmcle` |
 | DigitalProductPassport | 0.7.0 | `ca3frzta22f7lblxntvw6ukuh` |
+| DigitalProductPassport | 0.8.0 (pre-release) | `cpefyrmx8vbbb1g5qrintx9vf` |
 | DigitalConformityCredential | 0.6.0 | `c3imzyum0txv1y9xkww88aktp` |
 | DigitalConformityCredential | 0.6.1 | `cttpz40pfgcfeue2wmbc3jti8` |
 | DigitalConformityCredential | 0.7.0 | `ca9ndkrc8lxmtsfzwynui40zy` |
@@ -174,6 +175,8 @@ The `parentConfigId` must reference a core data model created by the default see
 | DigitalTraceabilityEvent | 0.6.0 | `crqvpwffc0k2p4bvr8za1ii6j` |
 | DigitalTraceabilityEvent | 0.6.1 | `cwb7m3k0hpz9xqft6rjn2oe4s` |
 | DigitalTraceabilityEvent | 0.7.0 | `cfhlj3bumipb74z8irp6uiuxn` |
+
+The `0.8.0` Digital Product Passport is the [pre-release of the UNTP v1 candidate](../data-models/index.md#pre-release-untp-v1-product-passport).
 
 These IDs are defined in [`prisma/seed.ts`](https://github.com/uncefact/tests-untp/blob/main/packages/reference-implementation/prisma/seed.ts). New core data models may be added in future releases.
 
