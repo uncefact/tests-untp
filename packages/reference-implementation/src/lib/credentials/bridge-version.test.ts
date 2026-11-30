@@ -9,7 +9,7 @@ import { declaredContextAddresses, versionsMatchingContext } from './bridge-vers
 const VC_CONTEXT = 'https://www.w3.org/ns/credentials/v2';
 const DECLARED_060 = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.0/';
 const DECLARED_061 = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/';
-// The spelling the Reference Implementation's seeded 0.6.1 data model puts into the credentials it issues.
+// The spelling the Reference Implementation's seeded 0.6.1 data model records as its context address.
 const SEEDED_061 = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/context/';
 const UNIFIED_070 = 'https://vocabulary.uncefact.org/untp/0.7.0/context/';
 const UNIFIED_070_NO_SLASH = 'https://vocabulary.uncefact.org/untp/0.7.0/context';

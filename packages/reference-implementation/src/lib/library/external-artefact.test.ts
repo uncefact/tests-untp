@@ -529,9 +529,9 @@ describe('captureExternalDetails', () => {
     expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.1, 0.8.0');
   });
 
-  it('refuses the 0.6.1 battery passport as this system issues it, with the 0.8.0 context appended, as ambiguous', () => {
-    // A 0.6.1 passport issued here carries the seeded data model's /context/
-    // spelling. Fails if that spelling stops counting as a declared 0.6.1
+  it('refuses the 0.6.1 battery passport in the context spelling of the seeded data model, with the 0.8.0 context appended, as ambiguous', () => {
+    // The seeded 0.6.1 data model records the /context/ spelling as its context
+    // address. Fails if that spelling stops counting as a declared 0.6.1
     // address, which would let the 0.8.0 address decide alone and store the
     // wrapper id example:product/1234 with no product name.
     const result = captureExternalDetails(

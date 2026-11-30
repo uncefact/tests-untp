@@ -57,13 +57,14 @@ export function versionsMatchingContext(credentialType: string, context: unknown
  * `credentialType`. From 0.7.0 there is one: the unified context that the
  * version's UNTP schema fixes as the second `@context` entry, which is also
  * what `buildUntpArtefactUrls` returns. For 0.6.0 and 0.6.1 there are two,
- * because real credentials carry both spellings:
+ * because a 0.6.x credential can carry either spelling:
  *
  * - the per-type address the version's schema fixes as the second `@context`
  *   entry, for example `https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/`;
  * - the same address with `context/` added, which `buildUntpArtefactUrls`
- *   returns. The Reference Implementation's seeded 0.6.x data models take
- *   their context address from it, so credentials it issued carry this one.
+ *   returns. The Reference Implementation's seeded 0.6.x data models record
+ *   it as their context address, so a caller that builds a payload from the
+ *   data model uses this one.
  */
 export function declaredContextAddresses(credentialType: string, version: string): string[] {
   const { contextUrl } = buildUntpArtefactUrls(credentialType, version);
