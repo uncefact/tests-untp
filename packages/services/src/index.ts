@@ -15,6 +15,7 @@ export type {
   VerifyResult,
   VerifyOptions,
   SignOptions,
+  StatusListIndexFormat,
   SetCredentialStatusInput,
   GetCredentialStatusInput,
   CredentialStatusObservation,

@@ -6,6 +6,12 @@ numbers follow semantic versioning. The package ships via the
 `untp-utils-v<X.Y.Z>` tag-triggered publish workflow described in
 [ADR 031](../../docs/adrs/031-per-package-tag-triggered-npm-release.md).
 
+## [Unreleased]
+
+### Features
+
+- **artefacts:** add `isV080OrAbove`, the version predicate for the UNTP 0.8.0 boundary, where the credential schemas type `statusListIndex` as a string ([#1182](https://github.com/uncefact/tests-untp/issues/1182))
+
 ## [0.4.0](https://github.com/uncefact/tests-untp/compare/untp-utils-v0.3.0...untp-utils-v0.4.0) (2026-09-20)
 
 ### ⚠ BREAKING CHANGES

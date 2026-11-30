@@ -27,6 +27,7 @@ import type { StatusCaptureFailure } from './capture-credential-status-entries';
 import { withStatusListMutex } from '@/lib/services/status-list-mutex';
 import { StatusListLockLostError } from '@/lib/services/status-list-mutex';
 import { readDefaultStatusPurposes } from '@/lib/config/credential-status.config';
+import { isV080OrAbove } from '@uncefact/untp-utils/artefacts';
 
 const logger = appLogger.child({ module: 'issue-credential' });
 const SIGNING_DEADLINE_MS = 30_000;
@@ -168,6 +169,8 @@ export async function issueCredential(input: IssueCredentialInput): Promise<Issu
     const signOptions: SignOptions = Object.assign(
       {
         statusPurposes,
+        // The UNTP schemas type the status list index as a string from v0.8.0 and as an integer before it.
+        statusListIndexFormat: isV080OrAbove(coreDataModelVersion) ? ('string' as const) : ('number' as const),
         serialise,
         signal,
       },

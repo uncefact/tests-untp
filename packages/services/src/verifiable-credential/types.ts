@@ -278,6 +278,9 @@ export type CredentialPayload = {
   renderMethod?: RenderMethod[];
 };
 
+/** The JSON type `statusListIndex` takes in a status entry minted at signing. */
+export type StatusListIndexFormat = 'string' | 'number';
+
 /** Options that affect credential issuance and status-list minting. */
 export type SignOptions = {
   /**
@@ -287,6 +290,16 @@ export type SignOptions = {
    * entries are requested. An absent option keeps the service's own default.
    */
   statusPurposes?: Readonly<string[]>;
+  /**
+   * The JSON type of `statusListIndex` in the status entries this call mints.
+   * `'string'` writes the index as a string in base 10, as the W3C Bitstring
+   * Status List Recommendation requires. `'number'` writes a JSON number,
+   * which the UNTP v0.7.0 schemas require. An absent option writes a string.
+   * The caller chooses from the schema its credential must satisfy.
+   *
+   * @see https://www.w3.org/TR/2025/REC-vc-bitstring-status-list-20250515/#bitstringstatuslistentry
+   */
+  statusListIndexFormat?: StatusListIndexFormat;
   /**
    * Serialises the status-list rewrite performed by the callback. The key
    * identifies the service-side list the callback will rewrite, is opaque to

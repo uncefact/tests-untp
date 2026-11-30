@@ -207,6 +207,22 @@ describe('issueCredential', () => {
     );
   });
 
+  it.each([
+    ['0.6.1', 'number'],
+    ['0.7.0', 'number'],
+    ['0.8.0', 'string'],
+    ['1.0.0', 'string'],
+  ])('asks for the status list index format the %s schemas define: %s', async (coreDataModelVersion, format) => {
+    // Protects the outcome that a credential carries the index type its data model version's schema requires; catches a
+    // format that is not passed, or that is chosen without regard to the version.
+    await issueCredential(buildInput({ coreDataModelVersion }));
+
+    expect(stubVcService.service.sign).toHaveBeenCalledWith(
+      PAYLOAD,
+      expect.objectContaining({ statusListIndexFormat: format }),
+    );
+  });
+
   it('binds the serialisation hook for each minted purpose', async () => {
     // Catches a regression that supplies no mutex hook or binds one hook outside the per-purpose mint loop.
     stubVcService.service.sign.mockImplementationOnce(async (_payload, options) => {

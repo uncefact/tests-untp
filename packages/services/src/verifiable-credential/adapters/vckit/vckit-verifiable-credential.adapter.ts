@@ -15,6 +15,7 @@ import type {
   VerifyResult,
   VerifyOptions,
   SignOptions,
+  StatusListIndexFormat,
   SetCredentialStatusInput,
   GetCredentialStatusInput,
   CredentialStatusObservation,
@@ -43,7 +44,7 @@ const PROOF_FORMAT = 'EnvelopingProofJose';
 const CREDENTIAL_STATUS_DEFAULT_PURPOSES = ['revocation'] as const;
 
 type IssuedCredentialStatusEntry = Omit<CredentialStatusEntry, 'statusListIndex'> & {
-  statusListIndex: number;
+  statusListIndex: number | string;
 };
 
 type IssuedCredentialStatus = IssuedCredentialStatusEntry | IssuedCredentialStatusEntry[];
@@ -180,11 +181,22 @@ function statusListIndexAsVckitNumber(value: unknown): number {
   return number;
 }
 
-function statusEntryForIssuedCredential(entry: CredentialStatusEntry): IssuedCredentialStatusEntry {
-  // The UNTP v0.7.0 schemas type `statusListIndex` as an integer while the W3C Bitstring Status List specification
-  // requires a string in base 10. The integer is emitted so credentials validate against the published UNTP schemas;
-  // revert to the string when the UNTP schema is corrected (upstream issue to follow).
-  return { ...entry, statusListIndex: statusListIndexAsVckitNumber(entry.statusListIndex) };
+/**
+ * Returns the minted entry with `statusListIndex` in the format the caller
+ * asked for (see SignOptions.statusListIndexFormat). Both formats are
+ * validated because the entry can come back from the caller's `serialise` hook.
+ */
+function statusEntryForIssuedCredential(
+  entry: CredentialStatusEntry,
+  format: StatusListIndexFormat,
+): IssuedCredentialStatusEntry {
+  return {
+    ...entry,
+    statusListIndex:
+      format === 'string'
+        ? canonicalStatusListIndex(entry.statusListIndex, { source: 'input' })
+        : statusListIndexAsVckitNumber(entry.statusListIndex),
+  };
 }
 
 function assertStatusEntryForManagement(entry: unknown): CanonicalCredentialStatusEntry {
@@ -286,6 +298,7 @@ export class VCKitVerifiableCredentialService extends BaseServiceAdapter impleme
         const key = this.statusSerialisationKey(issuerId);
         credentialStatuses.push(await (options?.serialise ? options.serialise(key, mint, options.signal) : mint()));
       }
+      const indexFormat = options?.statusListIndexFormat ?? 'string';
       const vc = this.constructVerifiableCredential(
         credentialStatuses.length === 0
           ? credentialPayload
@@ -293,8 +306,8 @@ export class VCKitVerifiableCredentialService extends BaseServiceAdapter impleme
               ...credentialPayload,
               credentialStatus:
                 credentialStatuses.length === 1
-                  ? statusEntryForIssuedCredential(credentialStatuses[0])
-                  : credentialStatuses.map(statusEntryForIssuedCredential),
+                  ? statusEntryForIssuedCredential(credentialStatuses[0], indexFormat)
+                  : credentialStatuses.map((status) => statusEntryForIssuedCredential(status, indexFormat)),
             },
       );
 
