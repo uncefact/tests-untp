@@ -25,7 +25,11 @@
  *             refuse, write nothing, exit 1 on any difference or missing copy;
  *             also compares each pinned pre-release entry with its `driftRef`
  *             and exits 1 when it differs, answers 404 there, or cannot be fetched.
- *             Only --check contacts the `driftRef`; a refresh writes from the pin.
+ *             A source that cannot be read fails the check but does not stop it:
+ *             the remaining sources are still compared, and every pinned entry
+ *             whose pin was read is still compared with its `driftRef`.
+ *             Only --check contacts the `driftRef`; a refresh writes from the pin
+ *             and stops at the first source it cannot read, writing nothing.
  *   --force   overwrite bundled copies that differ (after investigating)
  */
 import { createHash } from 'node:crypto';
@@ -41,6 +45,9 @@ const LEGACY_BASE = 'https://test.uncefact.org/vocabulary/untp';
 
 const GITLAB_COMMITS =
   'https://opensource.unicc.org/api/v4/projects/un%2Funece%2Funcefact%2Fspec-untp/repository/commits';
+
+/** A full Git commit id: the only value the drift check reads files at. */
+const COMMIT_ID = /^[0-9a-f]{40}$/i;
 
 const gitlabRaw = (path, ref) => `${GITLAB}/${encodeURIComponent(path)}/raw?ref=${ref}`;
 
@@ -240,8 +247,10 @@ async function writeBundleModules(entries) {
 /**
  * Compares each pinned entry that has a `driftRef` with the same file on that
  * branch. The branch is resolved to one commit first, so every entry is read
- * at the same point and the report names it. The comparison is with the copy
- * at the pin, so a difference means upstream moved on since the pin. A file
+ * at the same point and the report names it; a lookup that does not return a
+ * full commit id is a failure to resolve, and no file is read. The comparison
+ * is with the copy at the pin, so a difference means upstream moved on since
+ * the pin. A file
  * read that answers 404 is reported for review too: a renamed folder is the
  * usual way a release moves its files, but a degraded host can also answer
  * 404, so the line names both causes. Any other failure to fetch is reported
@@ -255,7 +264,12 @@ async function compareWithDriftRef(entries, fetchImpl) {
   for (const [driftRef, group] of byRef) {
     let sha;
     try {
-      ({ id: sha } = await fetchJson(`${GITLAB_COMMITS}/${encodeURIComponent(driftRef)}`, fetchImpl));
+      const id = (await fetchJson(`${GITLAB_COMMITS}/${encodeURIComponent(driftRef)}`, fetchImpl))?.id;
+      // Only a full commit id names one fixed point. A branch name, or no id
+      // at all, would read the files at a moving or meaningless ref.
+      if (typeof id !== 'string' || !COMMIT_ID.test(id))
+        throw new Error(`the commit lookup returned ${JSON.stringify(id) ?? 'no id'}, not a commit id`);
+      sha = id;
     } catch (err) {
       problems.push(`fetch failed: could not resolve ${driftRef} to a commit (${err.message}); drift was not checked`);
       continue;
@@ -310,7 +324,22 @@ export async function main(argv = process.argv.slice(2), { fetchImpl = globalThi
   const pending = [];
   const driftEntries = [];
   for (const entry of ARTEFACTS) {
-    const fetched = canonical(await fetchJson(entry.source, fetchImpl));
+    let fetched;
+    try {
+      fetched = canonical(await fetchJson(entry.source, fetchImpl));
+    } catch (err) {
+      // A refresh stops at the first failed read, before anything is written.
+      // A check reports it and carries on, so one unreadable source does not
+      // hide what the other sources, and the pins against their drift branch, show.
+      if (!check) throw err;
+      problems.push(`${entry.file}: fetch failed (${err.message})`);
+      if (entry.driftRef)
+        problems.push(
+          `${entry.file}: not compared with ${entry.driftRef}, because its pinned source could not be read`,
+        );
+      console.log(`${'fetch failed'.padEnd(13)} ${entry.file}`);
+      continue;
+    }
     if (check && entry.driftRef) driftEntries.push({ ...entry, pinned: fetched });
     const bundled = await readBundled(entry.file);
     const state = classify(bundled, fetched);

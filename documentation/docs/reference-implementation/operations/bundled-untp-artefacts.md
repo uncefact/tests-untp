@@ -13,7 +13,7 @@ A released artefact does not change, so a copy of each one ships inside the serv
 
 Every UNTP release from 0.6.0 onwards, and the v1 candidate (0.6.0, 0.6.1, 0.7.0 and 0.8.0 today):
 
-- The core credential schemas (Digital Product Passport, Digital Conformity Credential, Digital Facility Record, Digital Identity Anchor, Digital Traceability Event), with the per-type JSON-LD contexts for 0.6.x (under both URLs the host publishes them at, `.../dpp/0.6.1/` as the schemas declare and `.../dpp/0.6.1/context/`) and the single unified context for 0.7.0 and for 0.8.0.
+- The core credential schemas (Digital Product Passport, Digital Conformity Credential, Digital Facility Record, Digital Identity Anchor, Digital Traceability Event), with the per-type JSON-LD contexts for 0.6.x (under both URLs the host publishes them at, `.../dpp/0.6.1/` as the schemas declare and `.../dpp/0.6.1/context/`) and the single unified context for 0.7.0 and for 0.8.0. The 0.8.0 Digital Traceability Event schema is bundled, but the validator cannot compile it because the GS1 EPCIS schema it references is not bundled, so a 0.8.0 traceability event cannot be validated yet.
 - The Conformity Scheme schema and the Identity Resolver link set schema for 0.7.0 and 0.8.0.
 - The W3C Verifiable Credentials Data Model v2 context (`https://www.w3.org/ns/credentials/v2`), which every credential declares, and its JSON Schema.
 

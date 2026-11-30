@@ -168,7 +168,7 @@ Remote `@context` documents fetched during credential issuance are cached in mem
 
 ### Bundled Artefact Fallback Validation
 
-The UNTP schemas and contexts for every release from 0.6.0 onwards and for the v1 candidate (0.8.0), and the Verifiable Credentials Data Model v2 context, are bundled with the service and stand in when their publishing host cannot deliver them. `BUNDLED_ARTEFACTS_FALLBACK=false` turns that off; any other value than `true` or `false` fails startup with a message naming the variable. The setting governs the server and worker loaders. Rendering on the verify page happens in the browser and does not read it. See [Bundled UNTP Artefacts](./bundled-untp-artefacts.md).
+The UNTP schemas and contexts for every release from 0.6.0 onwards and for the v1 candidate (0.8.0), and the Verifiable Credentials Data Model v2 context, are bundled with the service and stand in when their publishing host cannot deliver them. `BUNDLED_ARTEFACTS_FALLBACK=false` turns that off. Unset or blank keeps it on, `true` and `false` are accepted in any case and with surrounding whitespace, and any other value fails startup with a message naming the variable. The setting governs the server and worker loaders. Rendering on the verify page happens in the browser and does not read it. See [Bundled UNTP Artefacts](./bundled-untp-artefacts.md).
 
 ### Idempotency Claim Window Validation
 

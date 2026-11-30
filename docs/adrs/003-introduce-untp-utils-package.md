@@ -2,7 +2,7 @@
 
 - **Date:** 2026-05-12
 - **Status:** accepted
-- **Update (2026-11-30):** The bundle now also carries the untagged UNTP 0.8.0 pre-release, read from a pinned commit of the specification repository and checked against its `main` branch. Released artefacts still do not change; the 0.8.0 entries are pinned to a commit and move only when they are re-pinned. See ADR 062 (`docs/adrs/062-pinned-pre-release-artefacts-checked-against-main.md`).
+- **Update (2026-11-30):** The bundle now also carries the untagged UNTP 0.8.0 pre-release, read from a pinned commit of the specification repository and checked against its `main` branch. Released artefacts still do not change; the 0.8.0 entries are pinned to a commit and move only when they are re-pinned. See ADR 063 (`docs/adrs/063-pinned-pre-release-artefacts-checked-against-main.md`).
 - **Update (2026-09-07):** The package now also carries the UNTP schemas and JSON-LD contexts it serves as an offline fallback (#1006), alongside the earlier UNTP-specific modules under `src/artefacts/` and `src/conformity-vocabulary/`. The original "anything that knows about UNTP credentials" exclusion no longer describes the package; shared, versioned knowledge of the published UNTP artefacts lives here, while credential business logic and adapter wiring stay in `@uncefact/untp-ri-services`.
 - **Update (2026-05-13):** The `@uncefact/untp-*` scope established here applies to **publishable libraries only**. With the pnpm migration (ADR 030), private apps (`untp-reference-implementation`, `untp-playground`) were renamed to unscoped names since they are deployed Docker images, not npm packages, and the scope was misleading. Publishable libraries (`@uncefact/untp-utils`, `@uncefact/untp-ri-services`) keep the scope.
 
