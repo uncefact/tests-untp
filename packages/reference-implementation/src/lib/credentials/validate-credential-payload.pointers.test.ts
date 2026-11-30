@@ -293,7 +293,8 @@ describe('validateCredentialPayload schema refusal stays within its limits', () 
   it('keeps the message within the limit when a location is very long, showing its beginning and the failing member', async () => {
     const error = await refusal(underOneLongName(50), { load: async () => objectsOfStringsSchema });
 
-    // A location is capped at 300 characters: its beginning, the marker and its final token.
+    // A location is capped at 300 characters. Here its final token fits, so it keeps
+    // its beginning, the marker and its final token.
     const entry = (index: number): string => {
       const finalToken = `/v${index}`;
       const beginning = '/credentialSubject/' + 'a'.repeat(300 - ' ... '.length - finalToken.length - 19);
@@ -363,6 +364,21 @@ describe('validateCredentialPayload schema refusal stays within its limits', () 
 
     expect(pairAtTheCut.message).toBe(PREFIX + location + 'x'.repeat(257) + ' ... ' + reason);
     expect(escapeAtTheCut.message).toBe(PREFIX + location + 'x'.repeat(254) + ' ... ' + reason);
+  });
+
+  it('never ends a shortened location with a ~ cut from the 0 or 1 that completes it', async () => {
+    const location = '/credentialSubject/productCategory/0/';
+    const reason = ': must NOT have additional properties';
+    // The location keeps its first 295 characters and ends with the marker.
+    // Here the `~` of the escaped `~` or `/` is the 295th and its digit the 296th.
+    const refusalForName = (name: string) =>
+      refusal({ credentialSubject: { ...validSubject(), productCategory: [{ code: '46410', [name]: 'x' }] } });
+
+    const tildeAtTheCut = await refusalForName('x'.repeat(257) + '~' + 'y'.repeat(500));
+    const slashAtTheCut = await refusalForName('x'.repeat(257) + '/' + 'y'.repeat(500));
+
+    expect(tildeAtTheCut.message).toBe(PREFIX + location + 'x'.repeat(257) + ' ... ' + reason);
+    expect(slashAtTheCut.message).toBe(PREFIX + location + 'x'.repeat(257) + ' ... ' + reason);
   });
 
   it('measures the limit after escaping, so a name made of control characters keeps the message within it', async () => {

@@ -24,7 +24,7 @@ jest.mock('@uncefact/untp-utils/validation', () => {
   };
 });
 
-import { validateCredentialPayload } from './validate-credential-payload';
+import { boundRefusalMessage, validateCredentialPayload } from './validate-credential-payload';
 import { contextCache } from './context-cache';
 import { logBundledFallback } from './schema-loader';
 
@@ -255,4 +255,174 @@ describe('validateCredentialPayload schema refusal length at the limit', () => {
 
     expect(message).toBe(PREFIX + '/x: ' + 'r'.repeat(194) + ' ... ');
   });
+});
+
+// Every payload-validation refusal is returned, logged, stored for a batch item
+// and returned on every status poll, so its message is at most 4,096
+// characters whatever address it quotes. An address too long to show keeps its
+// beginning and ends with the marker.
+describe('validateCredentialPayload refusal message length for the address it quotes', () => {
+  const MESSAGE_LIMIT = 4096;
+  const longAddress = 'https://example.com/' + 'a'.repeat(10_000 - 'https://example.com/'.length);
+  const shortAddress = 'https://example.com/ctx';
+
+  async function refusalFor(failure: Record<string, unknown>): Promise<ValidationError> {
+    mockValidateAgainstSchemas.mockResolvedValue(undefined);
+    mockValidateJsonLd.mockRejectedValue(new JsonLdExpansionFailedError(new Error('wrapped')));
+    mockDescribeJsonLdFailure.mockReturnValue(failure);
+    return (await validateCredentialPayload(payload, schemaUrls, loader).catch((e: unknown) => e)) as ValidationError;
+  }
+
+  it('shortens a long schema address in a schema-load refusal to its beginning and the marker', async () => {
+    mockValidateAgainstSchemas.mockRejectedValue(new SchemaFetchFailedError(longAddress, new Error('refused')));
+
+    const error = (await validateCredentialPayload(payload, schemaUrls, loader).catch(
+      (e: unknown) => e,
+    )) as ValidationError;
+
+    expect(error.code).toBe('SCHEMA_FETCH_FAILED');
+    expect(error.message).toBe(
+      'Schema validation failed: ' +
+        `Could not load schema from ${longAddress}`.slice(0, 2000 - ' ... '.length) +
+        ' ... ',
+    );
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+  });
+
+  it('quotes a short schema address in a schema-load refusal in full', async () => {
+    mockValidateAgainstSchemas.mockRejectedValue(new SchemaFetchFailedError(shortAddress, new Error('refused')));
+
+    const error = (await validateCredentialPayload(payload, schemaUrls, loader).catch(
+      (e: unknown) => e,
+    )) as ValidationError;
+
+    expect(error.message).toBe(`Schema validation failed: Could not load schema from ${shortAddress}.`);
+  });
+
+  it('shortens a long @context address in a context refusal to its beginning and the marker', async () => {
+    const error = await refusalFor({
+      kind: 'context-fetch',
+      detail: 'a remote @context could not be loaded',
+      url: longAddress,
+    });
+
+    expect(error.code).toBe('JSONLD_CONTEXT_FETCH_FAILED');
+    expect(error.message).toBe(
+      'JSON-LD validation failed: a remote @context could not be loaded (@context ' +
+        longAddress.slice(0, 2000 - ' ... '.length) +
+        ' ... )',
+    );
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+  });
+
+  it('quotes a short @context address in a context refusal in full', async () => {
+    const error = await refusalFor({
+      kind: 'context-fetch',
+      detail: 'a remote @context could not be loaded',
+      url: shortAddress,
+    });
+
+    expect(error.message).toBe(
+      `JSON-LD validation failed: a remote @context could not be loaded (@context ${shortAddress})`,
+    );
+  });
+
+  // The function quotes the address of any JSON-LD failure that carries one,
+  // whichever code the failure maps to.
+  it('shortens a long @context address in a document refusal to its beginning and the marker', async () => {
+    const error = await refusalFor({ kind: 'document', detail: 'Undefined term: foo', url: longAddress });
+
+    expect(error.code).toBe('JSONLD_DOCUMENT_INVALID');
+    expect(error.message).toBe(
+      'JSON-LD validation failed: Undefined term: foo (@context ' +
+        longAddress.slice(0, 2000 - ' ... '.length) +
+        ' ... )',
+    );
+    expect(error.message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
+  });
+
+  it('quotes a short @context address in a document refusal in full', async () => {
+    const error = await refusalFor({ kind: 'document', detail: 'Undefined term: foo', url: shortAddress });
+
+    expect(error.message).toBe(`JSON-LD validation failed: Undefined term: foo (@context ${shortAddress})`);
+  });
+});
+
+// The last step every refusal message passes through: whatever text reaches it,
+// the result is at most 4,096 characters, has no control character or unpaired
+// surrogate, and never ends partway through an escape.
+describe('boundRefusalMessage', () => {
+  const LIMIT = 4096;
+  const MARKER = ' ... ';
+
+  it('returns text at the limit unchanged and cuts text one over it, ending with the marker', () => {
+    expect(boundRefusalMessage('a'.repeat(LIMIT - 1))).toBe('a'.repeat(LIMIT - 1));
+    expect(boundRefusalMessage('a'.repeat(LIMIT))).toBe('a'.repeat(LIMIT));
+    expect(boundRefusalMessage('a'.repeat(LIMIT + 1))).toBe('a'.repeat(LIMIT - MARKER.length) + MARKER);
+  });
+
+  it('counts escapes in the limit and cuts before an escape or a surrogate pair rather than through it', () => {
+    expect(boundRefusalMessage('a'.repeat(LIMIT - 6) + '\u0001')).toBe('a'.repeat(LIMIT - 6) + '\\u0001');
+    expect(boundRefusalMessage('a'.repeat(LIMIT - 5) + '\u0001')).toBe('a'.repeat(LIMIT - 5) + MARKER);
+    expect(boundRefusalMessage('a'.repeat(LIMIT - 2) + '😀')).toBe('a'.repeat(LIMIT - 2) + '😀');
+    expect(boundRefusalMessage('a'.repeat(LIMIT - 6) + '😀' + 'b'.repeat(10))).toBe('a'.repeat(LIMIT - 6) + MARKER);
+  });
+
+  // Escaped length of the pieces used below: a printable ASCII character or a
+  // surrogate pair is kept as it is, and every other code point here is a
+  // single code unit written as a six-character escape.
+  const escapedLength = (piece: string): number =>
+    Array.from(piece).reduce(
+      (sum, codePoint) => sum + (codePoint.length === 2 || /^[ -~]$/.test(codePoint) ? codePoint.length : 6),
+      0,
+    );
+
+  // A fixed-seed generator, so a failing case can be reproduced.
+  function generator(seed: number): () => number {
+    let state = seed;
+    return () => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return state / 2147483648;
+    };
+  }
+
+  // Text from `alphabet` whose escaped length is exactly `target`, padded with a letter where a piece would pass it.
+  function textOfEscapedLength(target: number, alphabet: string[], next: () => number): string {
+    let text = '';
+    let length = 0;
+    while (length < target) {
+      const drawn = alphabet[Math.floor(next() * alphabet.length)];
+      const piece = length + escapedLength(drawn) <= target ? drawn : 'a';
+      text += piece;
+      length += escapedLength(piece);
+    }
+    return text;
+  }
+
+  // A lone surrogate is drawn next to a letter, so two of them never join into a valid pair.
+  const alphabets: Record<string, string[]> = {
+    'plain text': ['a', 'b', '~', ' '],
+    'control characters': ['\u0000', '\u001f', '\u007f', '\u0085', '\u2028'],
+    'surrogate pairs and lone surrogates': ['😀', '\u{1f9ea}', '\ud800a', 'a\udc00', 'a'],
+    'a mix of all of them': ['a', '~', '\u0000', '\u001f', '\u007f', '\u0085', '\u2028', '\ud800a', 'a\udc00', '😀'],
+  };
+
+  it.each(Object.keys(alphabets))(
+    'keeps %s within the limit, with no unpaired surrogate and no partial escape, around and far over the limit',
+    (name) => {
+      const next = generator(7);
+      for (const target of [LIMIT - 1, LIMIT, LIMIT + 1, LIMIT * 5]) {
+        for (let trial = 0; trial < 25; trial += 1) {
+          const output = boundRefusalMessage(textOfEscapedLength(target, alphabets[name], next));
+
+          expect(output.length).toBeLessThanOrEqual(LIMIT);
+          expect(output).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/);
+          expect(output).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/);
+          expect(output).not.toMatch(/\\u(?![0-9a-f]{4})/);
+          if (target <= LIMIT) expect(output.length).toBe(target);
+          else expect(output.endsWith(MARKER)).toBe(true);
+        }
+      }
+    },
+  );
 });

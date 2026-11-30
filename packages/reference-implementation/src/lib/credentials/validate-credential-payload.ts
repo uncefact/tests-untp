@@ -21,17 +21,18 @@ export async function validateCredentialPayload(
     await validateAgainstSchemas(credentialPayload, schemaUrls, loader);
   } catch (e) {
     if (e instanceof SchemaPayloadError) {
-      throw new ValidationError(describeSchemaFailures(e.failures), { code: 'SCHEMA_DOCUMENT_INVALID', cause: e });
+      throw payloadRefusal(describeSchemaFailures(e.failures), 'SCHEMA_DOCUMENT_INVALID', e);
     }
     if (e instanceof SchemaValidationError) {
       // Fetch and compilation failures alike: the schema could not be used,
       // which is an upstream or configuration condition, not a payload fault.
-      // The message names the schema address the tenant registered, which can
-      // carry a tab or a newline.
-      throw new ValidationError(escapeUnsafeCharacters(`Schema validation failed: ${e.message}`), {
-        code: 'SCHEMA_FETCH_FAILED',
-        cause: e,
-      });
+      // The library's message ends with the schema address the tenant
+      // registered, so capping it keeps the beginning of that address.
+      throw payloadRefusal(
+        `Schema validation failed: ${abbreviate(e.message, MAX_DETAIL_LENGTH)}`,
+        'SCHEMA_FETCH_FAILED',
+        e,
+      );
     }
     throw e;
   }
@@ -48,14 +49,32 @@ export async function validateCredentialPayload(
       // the full cause chain rides on the ValidationError for the server log.
       const failure = describeJsonLdFailure(e);
       const code = failure.kind === 'document' ? 'JSONLD_DOCUMENT_INVALID' : 'JSONLD_CONTEXT_FETCH_FAILED';
-      const where = 'url' in failure && failure.url ? ` (@context ${failure.url})` : '';
-      throw new ValidationError(escapeUnsafeCharacters(`JSON-LD validation failed: ${failure.detail}${where}`), {
+      const where = 'url' in failure && failure.url ? ` (@context ${abbreviate(failure.url, MAX_ADDRESS_LENGTH)})` : '';
+      throw payloadRefusal(
+        `JSON-LD validation failed: ${abbreviate(failure.detail, MAX_DETAIL_LENGTH)}${where}`,
         code,
-        cause: e,
-      });
+        e,
+      );
     }
     throw e;
   }
+}
+
+/** Builds every refusal this function throws, so each message passes through boundRefusalMessage. */
+function payloadRefusal(message: string, code: string, cause: unknown): ValidationError {
+  return new ValidationError(boundRefusalMessage(message), { code, cause });
+}
+
+/**
+ * The last step of every payload-validation refusal message: escapes the
+ * message and, when it is over MAX_MESSAGE_LENGTH, keeps its beginning and
+ * ends it with the marker, so the result is never longer than the limit.
+ * The message is escaped because it is logged and stored for a batch item in a
+ * column that refuses NUL (see escapeCodePoint). Escaping is idempotent, so
+ * text that was already escaped passes unchanged.
+ */
+export function boundRefusalMessage(message: string): string {
+  return abbreviate(message, MAX_MESSAGE_LENGTH);
 }
 
 /**
@@ -66,23 +85,25 @@ export async function validateCredentialPayload(
 const MEMBER_PARAMS = ['missingProperty', 'additionalProperty', 'unevaluatedProperty', 'propertyName'] as const;
 
 /**
- * Limits on a schema refusal message. The message is returned in the 400,
- * written to the log line, stored as a refused batch item's error and returned
- * on every status poll, and a location repeats the member names above the
- * failing field for every failure beneath them, so the message is kept within
- * these limits while it is assembled. Every length is counted after escaping.
+ * Limits on a payload-validation refusal message. The message is returned in
+ * the 400, written to the log line, stored as a refused batch item's error and
+ * returned on every status poll, so no refusal message is longer than
+ * MAX_MESSAGE_LENGTH. Every length is counted after escaping.
  *
  * A location and a reason at their caps make an entry of 502 characters, so the
  * first entry and the count of the rest always fit. Twenty entries of up to 200
- * characters each fit together.
+ * characters each fit together. A schema-load or JSON-LD detail and a
+ * `@context` address at their caps fit together with their fixed text.
  */
 const MAX_LISTED_FAILURES = 20;
-const MAX_SCHEMA_MESSAGE_LENGTH = 4096;
+const MAX_MESSAGE_LENGTH = 4096;
 const MAX_LOCATION_LENGTH = 300;
 /** The most of a shortened location given to its final token, the field to fix. */
 const MAX_FINAL_TOKEN_LENGTH = 150;
 const MAX_REASON_LENGTH = 200;
-/** Stands where text was left out of a location or a reason. */
+const MAX_DETAIL_LENGTH = 2000;
+const MAX_ADDRESS_LENGTH = 2000;
+/** Stands where text was left out of a message, a location, a reason, a detail or an address. */
 const OMISSION_MARKER = ' ... ';
 
 const SCHEMA_REFUSAL_PREFIX = 'Schema validation failed: ';
@@ -91,7 +112,7 @@ const SCHEMA_REFUSAL_PREFIX = 'Schema validation failed: ';
  * Lists the schema failures in the order the validator reports them, as
  * `<location>: <reason>` entries separated by `; `. It stops after
  * MAX_LISTED_FAILURES entries, or before an entry that would take the message
- * past MAX_SCHEMA_MESSAGE_LENGTH, and then ends with the count of the failures
+ * past MAX_MESSAGE_LENGTH, and then ends with the count of the failures
  * not shown. The first entry is always shown. The library conformance check and
  * the Playground keep their own formats over the same failures.
  */
@@ -103,7 +124,7 @@ function describeSchemaFailures(failures: readonly ValidationFailure[]): string 
     const entry = (shown === 0 ? '' : '; ') + describeSchemaFailure(failure);
     const notShownAfterThis = failures.length - shown - 1;
     const reserved = notShownAfterThis === 0 ? 0 : notShownCount(notShownAfterThis).length;
-    if (shown > 0 && message.length + entry.length + reserved > MAX_SCHEMA_MESSAGE_LENGTH) break;
+    if (shown > 0 && message.length + entry.length + reserved > MAX_MESSAGE_LENGTH) break;
     message += entry;
     shown += 1;
   }
@@ -128,17 +149,27 @@ function describeSchemaFailure(failure: ValidationFailure): string {
 
 /**
  * Escapes a location and caps it at MAX_LOCATION_LENGTH. A location over the cap
- * keeps its beginning and its final token with the marker between them. When the
- * final token alone is too long, the beginning of the location is kept and the
- * marker ends it.
+ * keeps its beginning and, when it fits, its final token, with the marker where
+ * text was left out.
  */
 function abbreviateLocation(location: string): string {
   const whole = escapeWithin(location, MAX_LOCATION_LENGTH);
   if (whole.complete) return whole.text;
   const finalToken = escapeWithin(location.slice(location.lastIndexOf('/')), MAX_FINAL_TOKEN_LENGTH);
-  if (!finalToken.complete) return abbreviate(location, MAX_LOCATION_LENGTH);
-  const beginning = escapeWithin(location, MAX_LOCATION_LENGTH - OMISSION_MARKER.length - finalToken.text.length);
-  return beginning.text + OMISSION_MARKER + finalToken.text;
+  const kept = finalToken.complete ? finalToken.text : '';
+  return (
+    locationBeginning(location, MAX_LOCATION_LENGTH - OMISSION_MARKER.length - kept.length) + OMISSION_MARKER + kept
+  );
+}
+
+/**
+ * The escaped beginning of a location that is being shortened. Every `~` in a
+ * location starts a `~0` or `~1` token, so a `~` left last by the cut is
+ * dropped rather than shown without the digit that completes it.
+ */
+function locationBeginning(location: string, limit: number): string {
+  const { text } = escapeWithin(location, limit);
+  return text.endsWith('~') ? text.slice(0, -1) : text;
 }
 
 /** Escapes the text, and when it is over the limit keeps its beginning and ends it with the marker. */
@@ -160,15 +191,6 @@ function escapeWithin(text: string, limit: number): { text: string; complete: bo
     escaped += next;
   }
   return { text: escaped, complete: true };
-}
-
-/**
- * Payload refusal messages quote member names, schema text and processor
- * detail, and the message is returned, logged and stored for a batch item in a
- * column that refuses NUL. See escapeCodePoint for what is escaped.
- */
-function escapeUnsafeCharacters(text: string): string {
-  return escapeWithin(text, Infinity).text;
 }
 
 const UNSAFE_CODE_POINT = /^[\u0000-\u001f\u007f-\u009f\u2028\u2029\ud800-\udfff]$/;
