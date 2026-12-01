@@ -81,10 +81,43 @@ interface MatrixEntry {
   credentialType: string;
   /** Key of the 0.8.0 sample read by `readV070CredentialPayload`. */
   templateDir: string;
+  /** Names an adjusted row in its test title. */
+  variant?: string;
   /** Changes a copy of the sample before it is issued, for a minimal or enriched variant. */
   adjust?: (payload: CredentialPayload) => void;
+  /** Checks on the signed credential read back from storage, beyond those every row gets. */
+  signed?: (credential: CredentialPayload) => void;
   /** What the verify page must show for the issued credential. */
   rendered: RenderedAssertion[];
+}
+
+// A second criterion for the first assessment of the conformity sample, which
+// carries one criterion per assessment. It gives the hierarchy links distinct
+// addresses so each is seen at its own path in the signed credential.
+const SECOND_CRITERION = {
+  type: ['Criterion'],
+  criteriaType: 'scheme-criterion',
+  id: 'https://sample-scsa.example.org/profiles/responsible-cathode-production/v1.0/criterion/4.3',
+  name: 'Process Water Discharge Quality',
+  isPartOf: 'https://sample-scsa.example.org/links/part-of',
+  isRequiredBy: 'https://sample-scsa.example.org/links/required-by',
+  isVersionOf: 'https://sample-scsa.example.org/links/version-of',
+  conformityTopic: [
+    {
+      type: ['ConformityTopic'],
+      id: 'https://test.uncefact.org/vocabulary/conformity-topics/chemical-safety',
+      name: 'Chemical Safety',
+    },
+  ],
+};
+const ASSESSMENT_PART_OF = 'https://sample-scsa.example.org/links/assessment-part-of';
+
+function withSecondCriterion(payload: CredentialPayload) {
+  const assessment = payload.credentialSubject.conformityAssessment[0];
+  expect(assessment.assessmentCriteria, 'the sample carries one criterion per assessment').to.have.length(1);
+  assessment.assessmentCriteria.push(JSON.parse(JSON.stringify(SECOND_CRITERION)));
+  assessment.isPartOf = ASSESSMENT_PART_OF;
+  return assessment.assessmentCriteria[1] as CredentialPayload;
 }
 
 const MATRIX: MatrixEntry[] = [
@@ -144,6 +177,238 @@ const MATRIX: MatrixEntry[] = [
         },
       },
     ],
+  },
+  {
+    credentialType: 'DigitalFacilityRecord',
+    templateDir: 'digital_facility_record',
+    rendered: [
+      {
+        description: 'the facility name',
+        assert: () => cy.contains('Sample Battery Factory').should('be.visible'),
+      },
+      {
+        // Scoped to its row: the sample's address ends in the same country.
+        description: 'the country of operation by name and code',
+        assert: () =>
+          cy.contains('.table-item', 'Country of operation').should('be.visible').and('contain.text', 'Germany (DE)'),
+      },
+      {
+        description: 'the emissions performance line',
+        assert: () =>
+          cy
+            .contains('p.performance-item', 'Total GHG Emissions:')
+            .should('be.visible')
+            .and('contain.text', '8500 TNE'),
+      },
+      {
+        description: 'the section headings of a full record',
+        assert: () => {
+          cy.contains('Material Usage').should('be.visible');
+          cy.contains('Performance Claims').should('be.visible');
+          cy.contains('Related Documents').should('be.visible');
+        },
+      },
+    ],
+  },
+  {
+    // The least a v1 facility record may carry: an id, a name, a country of
+    // operation, and an address that holds only a country. The address
+    // country differs from the operating country so each is seen on its own.
+    credentialType: 'DigitalFacilityRecord',
+    templateDir: 'digital_facility_record',
+    variant: 'with only an id, a name and a country',
+    adjust: (payload) => {
+      const facility = payload.credentialSubject;
+      payload.credentialSubject = {
+        type: facility.type,
+        id: facility.id,
+        name: facility.name,
+        countryOfOperation: facility.countryOfOperation,
+        address: { addressCountry: { countryCode: 'JP', countryName: 'Japan' } },
+      };
+    },
+    rendered: [
+      {
+        description: 'the facility name and both countries',
+        assert: () => {
+          cy.contains('Sample Battery Factory').should('be.visible');
+          cy.contains('Germany (DE)').should('be.visible');
+          cy.contains('Japan (JP)').should('be.visible');
+        },
+      },
+      {
+        description: 'no heading for a section that was left out',
+        assert: () => {
+          cy.contains('Material Usage').should('not.exist');
+          cy.contains('Performance Claims').should('not.exist');
+          cy.contains('Related Documents').should('not.exist');
+        },
+      },
+    ],
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    rendered: [
+      {
+        description: 'the attestation name',
+        assert: () => cy.contains('SCSA Responsible Cathode Production Certificate').should('be.visible'),
+      },
+      {
+        description: 'what the attestation covers',
+        assert: () => {
+          cy.contains('Coverage').should('be.visible');
+          // Scoped to the coverage row: the scheme that licensed the issuer
+          // is the same scheme and is linked in another row.
+          cy.contains('.table-item', 'Covers')
+            .should('be.visible')
+            .and('contain.text', 'Sample Copper Sustainability Alliance (SCSA)')
+            .find('.conformity-topic-tag')
+            .should('have.text', 'scheme');
+        },
+      },
+      {
+        description: 'a determination beside a measured performance',
+        assert: () =>
+          cy
+            .contains('p.performance-item', 'Water Intensity:')
+            .should('be.visible')
+            .and('contain.text', '1.8 LTR')
+            .and('contain.text', 'pass'),
+      },
+      {
+        description: 'a determination on its own and its qualitative finding',
+        assert: () => {
+          cy.contains('Determination: pass').should('be.visible');
+          cy.contains('No loss-of-containment or reportable exposure events').should('be.visible');
+        },
+      },
+    ],
+  },
+  {
+    // Two criteria in one assessment, the second carrying the hierarchy links.
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    variant: 'with a second criterion that carries parent links',
+    adjust: (payload) => {
+      withSecondCriterion(payload);
+    },
+    signed: (credential) => {
+      const assessment = credential.credentialSubject.conformityAssessment[0];
+      const criterion = assessment.assessmentCriteria[1];
+      expect(criterion.isPartOf, 'criterion isPartOf').to.eq(SECOND_CRITERION.isPartOf);
+      expect(criterion.isRequiredBy, 'criterion isRequiredBy').to.eq(SECOND_CRITERION.isRequiredBy);
+      expect(criterion.isVersionOf, 'criterion isVersionOf').to.eq(SECOND_CRITERION.isVersionOf);
+      expect(assessment.isPartOf, 'assessment isPartOf').to.eq(ASSESSMENT_PART_OF);
+      expect(criterion.criteriaType, 'criterion type').to.eq('scheme-criterion');
+      expect(criterion.conformityTopic[0].name, 'criterion topic').to.eq('Chemical Safety');
+    },
+    rendered: [
+      {
+        description: 'both criteria of the first assessment',
+        assert: () => {
+          cy.contains('Process Water Stewardship').should('be.visible');
+          cy.contains(SECOND_CRITERION.name).should('be.visible');
+        },
+      },
+    ],
+  },
+];
+
+/** A v1 request the API must refuse, naming the field at fault. */
+interface Refusal {
+  credentialType: string;
+  templateDir: string;
+  /** What is wrong with the request, for the test title. */
+  fault: string;
+  /** Breaks a copy of the sample. */
+  adjust: (payload: CredentialPayload) => void;
+  /** The JSON pointer the refusal must name. */
+  pointer: string;
+}
+
+const REFUSALS: Refusal[] = [
+  {
+    credentialType: 'DigitalFacilityRecord',
+    templateDir: 'digital_facility_record',
+    fault: 'no country of operation',
+    adjust: (payload) => {
+      delete payload.credentialSubject.countryOfOperation;
+    },
+    pointer: '/credentialSubject/countryOfOperation',
+  },
+  {
+    credentialType: 'DigitalFacilityRecord',
+    templateDir: 'digital_facility_record',
+    fault: 'an address with no country',
+    adjust: (payload) => {
+      delete payload.credentialSubject.address.addressCountry;
+    },
+    pointer: '/credentialSubject/address/addressCountry',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'no evidence selection',
+    adjust: (payload) => {
+      delete payload.credentialSubject.evidenceSelection;
+    },
+    pointer: '/credentialSubject/evidenceSelection',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'a second criterion that has no type',
+    adjust: (payload) => {
+      delete withSecondCriterion(payload).criteriaType;
+    },
+    pointer: '/credentialSubject/conformityAssessment/0/assessmentCriteria/1/criteriaType',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'a second criterion that has no topic',
+    adjust: (payload) => {
+      delete withSecondCriterion(payload).conformityTopic;
+    },
+    pointer: '/credentialSubject/conformityAssessment/0/assessmentCriteria/1/conformityTopic',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'a criterion parent link that is not a URI',
+    adjust: (payload) => {
+      withSecondCriterion(payload).isPartOf = 'relative/parent';
+    },
+    pointer: '/credentialSubject/conformityAssessment/0/assessmentCriteria/1/isPartOf',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'a criterion requirement link that is not a URI',
+    adjust: (payload) => {
+      withSecondCriterion(payload).isRequiredBy = 'relative/requirement';
+    },
+    pointer: '/credentialSubject/conformityAssessment/0/assessmentCriteria/1/isRequiredBy',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'a criterion version link that is not a URI',
+    adjust: (payload) => {
+      withSecondCriterion(payload).isVersionOf = 'relative/version';
+    },
+    pointer: '/credentialSubject/conformityAssessment/0/assessmentCriteria/1/isVersionOf',
+  },
+  {
+    credentialType: 'DigitalConformityCredential',
+    templateDir: 'digital_conformity_credential',
+    fault: 'an assessment parent link that is not a URI',
+    adjust: (payload) => {
+      withSecondCriterion(payload);
+      payload.credentialSubject.conformityAssessment[0].isPartOf = 'relative/parent';
+    },
+    pointer: '/credentialSubject/conformityAssessment/0/isPartOf',
   },
 ];
 
@@ -347,7 +612,9 @@ describe('UNTP v1 issue, verify and render matrix', { testIsolation: false }, ()
   MATRIX.forEach((entry, rowIndex) => {
     const caseName = entry.adjust ? `row${rowIndex}` : 'sample';
 
-    it(`issues a v1 ${entry.credentialType}, verifies it in the library and the Playground, and renders it`, () => {
+    const subject = entry.variant ? `${entry.credentialType} ${entry.variant}` : entry.credentialType;
+
+    it(`issues a v1 ${subject}, verifies it in the library and the Playground, and renders it`, () => {
       issueV1Credential(entry.credentialType, entry.templateDir, caseName, entry.adjust).then((issued) => {
         if (!entry.adjust) issuedByType[entry.credentialType] = issued;
 
@@ -356,6 +623,7 @@ describe('UNTP v1 issue, verify and render matrix', { testIsolation: false }, ()
           const envelopedVc = storedResponse.body;
           const credential = decodeStoredCredential(envelopedVc);
           expect(credential['@context'][1], `${entry.credentialType} UNTP context`).to.eq(V080_CONTEXT);
+          entry.signed?.(credential);
           expect(credential.credentialStatus, `${entry.credentialType} credentialStatus shape`).to.be.an('object');
           expect(Array.isArray(credential.credentialStatus), `${entry.credentialType} credentialStatus array`).to.eq(
             false,
@@ -423,6 +691,31 @@ describe('UNTP v1 issue, verify and render matrix', { testIsolation: false }, ()
             cy.log(`renders ${description}`);
             assert();
           });
+        });
+      });
+    });
+  });
+
+  REFUSALS.forEach((refusal) => {
+    it(`refuses a v1 ${refusal.credentialType} with ${refusal.fault}, naming ${refusal.pointer}`, () => {
+      readV070CredentialPayload({
+        version: '0.8.0',
+        templateDir: refusal.templateDir,
+        credentialId: `urn:uuid:e2e-v080-${refusal.credentialType}-refused-${RUN_ID}`,
+        issuerDid: defaultDidValue,
+        issuerName: `E2E issuer ${RUN_ID}`,
+        validFrom: VALID_FROM,
+        validUntil: VALID_UNTIL,
+      }).then((credentialPayload) => {
+        refusal.adjust(credentialPayload);
+        cy.request({
+          method: 'POST',
+          url: '/api/v1/credentials',
+          body: { credentialPayload, credentialType: refusal.credentialType, version: '0.8.0' },
+          failOnStatusCode: false,
+        }).then((response) => {
+          expect(response.status).to.eq(400);
+          expect(response.body.error, 'the refusal names the field').to.contain(refusal.pointer);
         });
       });
     });
