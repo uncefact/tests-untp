@@ -44,7 +44,7 @@ Bridges are registered in a central registry that maps credential type and versi
 
 Version matching is strict — `0.6.0` and `0.6.1` are treated as distinct entries. There is no version range matching, normalisation, or fallback. If a bridge is not registered for the exact type and version requested, the consumer must handle that case.
 
-Not every registered bridge builds. The Digital Product Passport `0.8.0` bridge, for the UNTP v1 candidate, only extracts: its `buildSubject` throws `SubjectBuildingNotSupportedError`. See [Adding a Bridge](./adding-a-bridge#extract-only-versions).
+Not every registered bridge builds. The `0.8.0` bridges, for the UNTP v1 candidate, only extract: `buildSubject` throws `SubjectBuildingNotSupportedError`. The Digital Product Passport and the Digital Facility Record are registered at `0.8.0`. See [Adding a Bridge](./adding-a-bridge#extract-only-versions).
 
 ### Choosing a version from a credential's context
 

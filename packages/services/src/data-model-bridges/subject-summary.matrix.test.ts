@@ -104,6 +104,15 @@ const CASES: Record<string, Record<string, Case>> = {
       },
       expected: { id: 'https://id.gs1.org/414/1321202290648', name: 'Greenacres battery factory' },
     },
+    '0.8.0': {
+      // The subject is still the Facility itself.
+      subject: {
+        type: ['Facility'],
+        id: 'https://facility-register.example.com/fac-003',
+        name: 'Sample Battery Factory',
+      },
+      expected: { id: 'https://facility-register.example.com/fac-003', name: 'Sample Battery Factory' },
+    },
   },
   DigitalIdentityAnchor: {
     '0.6.0': REGISTERED_IDENTITY_0_6,
