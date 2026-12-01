@@ -11,22 +11,11 @@
 // takes the caller's own payload. `VersionSpec` still requires a builder, so
 // this one refuses with a named error instead of producing a v0.7.0-shaped
 // subject that would not be a v1 passport.
-import type { BridgeEntities, CredentialSubject, VersionSpec } from '../../../../types.js';
+import { refuseToBuild } from '../../../../primitives/refuse-to-build.js';
+import type { VersionSpec } from '../../../../types.js';
 import { extractDppRefs } from '../v070/extractor.js';
 
-/** Thrown when a bridge is asked to build a subject for a version it only reads. */
-export class SubjectBuildingNotSupportedError extends Error {
-  constructor(dataModelType: string, version: string) {
-    super(`Building a ${dataModelType} ${version} credential subject is not supported; this bridge only extracts.`);
-    this.name = 'SubjectBuildingNotSupportedError';
-  }
-}
-
-function refuseToBuild(_entities: BridgeEntities): CredentialSubject {
-  throw new SubjectBuildingNotSupportedError('DigitalProductPassport', '0.8.0');
-}
-
 export const dppV080Spec: VersionSpec = {
-  builder: refuseToBuild,
+  builder: refuseToBuild('DigitalProductPassport', '0.8.0'),
   extractor: extractDppRefs,
 };

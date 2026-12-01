@@ -20,4 +20,4 @@ export type {
 
 export { getBridge, listRegisteredVersions } from './bridge-registry.js';
 export { buildContextAndTypes } from './primitives/context.js';
-export { SubjectBuildingNotSupportedError } from './data-models/dpp/versions/v080/index.js';
+export { SubjectBuildingNotSupportedError } from './errors.js';

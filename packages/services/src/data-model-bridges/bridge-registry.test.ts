@@ -1,6 +1,6 @@
 import { getBridge, listRegisteredVersions } from './bridge-registry.js';
 import { createBridgeEntities, createFacility, createOrganisation, createProduct } from './__fixtures__/entities.js';
-import { SubjectBuildingNotSupportedError } from './data-models/dpp/versions/v080/index.js';
+import { SubjectBuildingNotSupportedError } from './errors.js';
 
 describe('bridge-registry', () => {
   describe('getBridge', () => {
