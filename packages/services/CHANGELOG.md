@@ -36,6 +36,13 @@ version numbers follow semantic versioning. The package ships via the
   bridge. It only extracts: it reuses the v0.7.0 extractor, the subject summary
   reads the top-level `id` and `name`, and `buildSubject` throws
   `SubjectBuildingNotSupportedError`.
+- **data-model-bridges:** the registry holds a Digital Conformity Credential
+  `0.8.0` bridge. It only extracts: it reuses the v0.7.0 extractor, and
+  `buildSubject` throws `SubjectBuildingNotSupportedError`. It wires no
+  conformity claim extractor, so a 0.8.0 credential yields no conformity claim.
+  Its references carry no scheme URL and no standard or regulation URLs, and a
+  criterion that points at a scheme profile, a standard or a regulation is
+  still read as a criterion.
 - **data-model-bridges:** the v0.7.0 DCC extractor projects `profileScore` and per-assessment `assessedScores` only when present, with source-map entries for each score code.
 - **verifiable-credential:** `sign` takes an optional second `SignOptions`
   argument. `statusPurposes` names the status purposes to mint and the order

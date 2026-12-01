@@ -133,13 +133,17 @@ describe('versionFromContext', () => {
       'DigitalFacilityRecord',
       'src/data-model-bridges/data-models/dfr/versions/v080/__fixtures__/DigitalFacilityRecord_battery_instance.json',
     ],
+    [
+      'DigitalConformityCredential',
+      'src/data-model-bridges/data-models/dcc/versions/v080/__fixtures__/ConformityCredential_instance.json',
+    ],
   ])('reads the published %s sample as 0.8.0 from its second @context entry', (type, fixture) => {
     expect(versionFromContext(type, readJson(join(SERVICES, fixture))['@context'])).toBe('0.8.0');
   });
 
   it('has one cell per type, version, spelling, position and foreign context', () => {
-    // 5 types; 27 declared spellings across them; 2 positions; with and without a foreign context.
-    expect(cells).toHaveLength(108);
+    // 5 types; 28 declared spellings across them; 2 positions; with and without a foreign context.
+    expect(cells).toHaveLength(112);
   });
 
   it.each(cells)(

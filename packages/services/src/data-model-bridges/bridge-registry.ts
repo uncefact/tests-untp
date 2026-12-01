@@ -7,6 +7,7 @@ import { dppV080Spec } from './data-models/dpp/versions/v080/index.js';
 import { dccV060Spec } from './data-models/dcc/versions/v060/index.js';
 import { dccV061Spec } from './data-models/dcc/versions/v061/index.js';
 import { dccV070Spec } from './data-models/dcc/versions/v070/index.js';
+import { dccV080Spec } from './data-models/dcc/versions/v080/index.js';
 import { dfrV060Spec } from './data-models/dfr/versions/v060/index.js';
 import { dfrV061Spec } from './data-models/dfr/versions/v061/index.js';
 import { dfrV070Spec } from './data-models/dfr/versions/v070/index.js';
@@ -29,6 +30,7 @@ const registry: Record<string, Record<string, IDataModelBridge>> = {
     '0.6.0': makeBridge(dccV060Spec),
     '0.6.1': makeBridge(dccV061Spec),
     '0.7.0': makeBridge(dccV070Spec),
+    '0.8.0': makeBridge(dccV080Spec),
   },
   DigitalFacilityRecord: {
     '0.6.0': makeBridge(dfrV060Spec),

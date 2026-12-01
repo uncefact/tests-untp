@@ -91,6 +91,7 @@ const CASES: Record<string, Record<string, Case>> = {
     '0.6.0': CONFORMITY_ATTESTATION,
     '0.6.1': CONFORMITY_ATTESTATION,
     '0.7.0': CONFORMITY_ATTESTATION,
+    '0.8.0': CONFORMITY_ATTESTATION,
   },
   DigitalFacilityRecord: {
     '0.6.0': FACILITY_RECORD_0_6,
