@@ -61,6 +61,8 @@ import {
   ExternalContentKind,
 } from '@/lib/prisma/generated';
 import { captureExternalDetails, readExternalArtefact } from './external-artefact';
+// The repository's 0.6.1 battery passport, whose subject wraps the product.
+import batteryPassport061 from '@/templates/v0.6.1/digital_product_passport/example-data.json';
 
 const traceExporter = new tracing.InMemorySpanExporter();
 const traceSdk = new NodeSDK({
@@ -70,7 +72,6 @@ const traceSdk = new NodeSDK({
   spanProcessors: [new tracing.SimpleSpanProcessor(traceExporter)],
 });
 
-const DPP_060_CONTEXT = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.0/';
 const DPP_061_CONTEXT = 'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/';
 const VC_CONTEXT = 'https://www.w3.org/ns/credentials/v2';
 
@@ -458,12 +459,112 @@ describe('captureExternalDetails', () => {
     );
   });
 
-  it('fails when the @context names two registered versions', () => {
-    const result = captureExternalDetails(decoded(dppPayload({ '@context': [DPP_060_CONTEXT, DPP_061_CONTEXT] })));
+  it('extracts a v0.7.0 passport as 0.7.0 when a tenant extension context sits under a /0.8.0/ path', () => {
+    // Fails if an entry after @context[1] is read, which would record this
+    // passport at another version or EXTRACTION_FAILED instead of 0.7.0.
+    const result = captureExternalDetails(
+      decoded(
+        dppPayload({
+          '@context': [
+            VC_CONTEXT,
+            'https://vocabulary.uncefact.org/untp/0.7.0/context/',
+            'https://example.com/tenant/0.8.0/ext.jsonld',
+          ],
+          credentialSubject: { type: ['Product'], id: 'https://example.com/product/1', name: 'Merino batch' },
+        }),
+      ),
+    );
 
-    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTION_FAILED);
-    expect(result.capture.error).toBe(CredentialDetailsError.BRIDGE_ERROR);
-    expect(result.reason).toBe('Ambiguous bridge version for DigitalProductPassport from @context: 0.6.0, 0.6.1');
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.7.0');
+    expect(result.capture.fields?.subjectName).toBe('Merino batch');
+  });
+
+  it('extracts a v1 passport as 0.8.0 from its canonical 0.8.0 context', () => {
+    // Fails if registration cannot reach the 0.8.0 bridge, which would record
+    // a v1 passport EXTRACTION_FAILED instead of extracting it.
+    const result = captureExternalDetails(
+      decoded(
+        dppPayload({
+          '@context': [VC_CONTEXT, 'https://vocabulary.uncefact.org/untp/0.8.0/context/'],
+          credentialSubject: { type: ['Product'], id: 'https://example.com/product/2', name: 'Battery pack' },
+        }),
+      ),
+    );
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.8.0');
+    expect(result.capture.fields?.subjectName).toBe('Battery pack');
+  });
+
+  it('extracts the 0.6.1 battery passport at 0.6.1 with the product its subject wraps', () => {
+    // Fails if the 0.6.1 passport stops reaching the 0.6.1 bridge, which
+    // reads the product out of the wrapper subject.
+    const result = captureExternalDetails(decoded(batteryPassport061));
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.6.1');
+    expect(result.capture.fields?.subjectId).toBe('https://id.gs1.org/01/09520123456788/21/12345');
+    expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
+  });
+
+  it('extracts the 0.6.1 battery passport at 0.6.1 when the 0.8.0 context is appended', () => {
+    // Fails if an entry after @context[1] is read. Choosing 0.8.0 would store
+    // the wrapper id example:product/1234 with no product name.
+    const result = captureExternalDetails(
+      decoded({
+        ...batteryPassport061,
+        '@context': [...batteryPassport061['@context'], 'https://vocabulary.uncefact.org/untp/0.8.0/context/'],
+      }),
+    );
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.6.1');
+    expect(result.capture.fields?.subjectId).toBe('https://id.gs1.org/01/09520123456788/21/12345');
+    expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
+  });
+
+  it('extracts the 0.6.1 battery passport in the context spelling of the seeded data model, with the 0.8.0 context appended, at 0.6.1', () => {
+    // The seeded 0.6.1 data model records the /context/ spelling as its context
+    // address. Fails if that spelling stops naming 0.6.1 at @context[1], or if
+    // the 0.8.0 address after it is read, either of which would stop the
+    // passport extracting its product.
+    const result = captureExternalDetails(
+      decoded({
+        ...batteryPassport061,
+        '@context': [
+          VC_CONTEXT,
+          'https://test.uncefact.org/vocabulary/untp/dpp/0.6.1/context/',
+          'https://vocabulary.uncefact.org/untp/0.8.0/context/',
+        ],
+      }),
+    );
+
+    expect(result.reason).toBeUndefined();
+    expect(result.capture.status).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(result.capture.coreDataModelVersion).toBe('0.6.1');
+    expect(result.capture.fields?.subjectName).toBe('EV battery 300Ah');
+  });
+
+  it('fails when the core context is not the second @context entry', () => {
+    // Fails if a core context at another position names the version, which
+    // would store a version the credential does not declare where its schema
+    // fixes it.
+    const result = captureExternalDetails(
+      decoded(dppPayload({ '@context': [VC_CONTEXT, 'https://example.com/tenant/ext.jsonld', DPP_061_CONTEXT] })),
+    );
+
+    expect(result.capture).toEqual({
+      status: CredentialDetailsStatus.EXTRACTION_FAILED,
+      error: CredentialDetailsError.BRIDGE_ERROR,
+    });
+    expect(result.reason).toBe(
+      'No registered bridge version for DigitalProductPassport matched the credential @context',
+    );
   });
 
   it('fails when the version the @context named has no bridge in the registry', () => {

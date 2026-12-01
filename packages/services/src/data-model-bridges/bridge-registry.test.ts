@@ -1,5 +1,6 @@
 import { getBridge, listRegisteredVersions } from './bridge-registry.js';
 import { createBridgeEntities, createFacility, createOrganisation, createProduct } from './__fixtures__/entities.js';
+import { SubjectBuildingNotSupportedError } from './errors.js';
 
 describe('bridge-registry', () => {
   describe('getBridge', () => {
@@ -33,6 +34,16 @@ describe('bridge-registry', () => {
       expect(getBridge(dataModelType, '0.7.0')).toBeDefined();
     });
 
+    it('wires the DigitalProductPassport 0.8.0 entry to the 0.8.0 spec, which refuses to build a subject', () => {
+      // Fails if the 0.8.0 entry is wired to another version's spec, which
+      // would build a subject instead of throwing.
+      const bridge = getBridge('DigitalProductPassport', '0.8.0')!;
+
+      expect(() => bridge.buildSubject(createBridgeEntities({ product: createProduct() }))).toThrow(
+        SubjectBuildingNotSupportedError,
+      );
+    });
+
     it('returns undefined for an unknown type', () => {
       expect(getBridge('UnknownType', '0.6.0')).toBeUndefined();
     });
@@ -46,7 +57,7 @@ describe('bridge-registry', () => {
     it('lists every version getBridge can resolve for a registered type', () => {
       const versions = listRegisteredVersions('DigitalProductPassport');
 
-      expect(versions).toEqual(expect.arrayContaining(['0.6.0', '0.6.1', '0.7.0']));
+      expect(versions).toEqual(expect.arrayContaining(['0.6.0', '0.6.1', '0.7.0', '0.8.0']));
       for (const version of versions) {
         expect(getBridge('DigitalProductPassport', version)).toBeDefined();
       }

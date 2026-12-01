@@ -577,11 +577,31 @@ describe('backfillCredentialDetails', () => {
     expect(rows[0].coreDataModelVersion).toBeNull();
   });
 
-  it('marks an ambiguous @context as BRIDGE_ERROR rather than guessing', async () => {
+  it('resolves the version from @context[1] when another core context follows it', async () => {
+    // Fails if an entry after @context[1] is read: the row would be saved at
+    // 0.6.0, or marked BRIDGE_ERROR, instead of extracted at 0.6.1.
     const rows = [pendingRow()];
     const client = createFakeClient(rows);
     const payload = dppPayload({
-      '@context': ['https://www.w3.org/ns/credentials/v2', DPP_060_CONTEXT, DPP_061_CONTEXT],
+      '@context': ['https://www.w3.org/ns/credentials/v2', DPP_061_CONTEXT, DPP_060_CONTEXT],
+    });
+
+    const result = await backfillCredentialDetails(client, { fetchArtifact: fetchJson(enveloped(payload)) });
+
+    expect(result.failures).toEqual([]);
+    expect(rows[0].detailsStatus).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(rows[0].coreDataModelVersion).toBe('0.6.1');
+    expect(rows[0].subjectName).toBe('Merino batch');
+  });
+
+  it('marks a row BRIDGE_ERROR when the core context is not the second @context entry', async () => {
+    // Fails if a core context at another position names the version: the row
+    // would be saved with a version its credential does not declare where the
+    // schema fixes it.
+    const rows = [pendingRow()];
+    const client = createFakeClient(rows);
+    const payload = dppPayload({
+      '@context': ['https://www.w3.org/ns/credentials/v2', 'https://example.com/tenant/ext.jsonld', DPP_061_CONTEXT],
     });
 
     const result = await backfillCredentialDetails(client, { fetchArtifact: fetchJson(enveloped(payload)) });
@@ -590,11 +610,33 @@ describe('backfillCredentialDetails', () => {
       expect.objectContaining({
         id: 'cred-1',
         errorClass: CredentialDetailsError.BRIDGE_ERROR,
-        message: expect.stringContaining('Ambiguous'),
+        message: 'No registered bridge version for DigitalProductPassport matched the credential @context',
       }),
     );
     expect(rows[0].detailsStatus).toBe(CredentialDetailsStatus.EXTRACTION_FAILED);
     expect(rows[0].coreDataModelVersion).toBeNull();
+  });
+
+  it('resolves a v0.7.0 passport to 0.7.0 when a tenant extension context sits under a /0.8.0/ path', async () => {
+    // Fails if an entry after @context[1] is read, which would save the row at
+    // another version or mark it BRIDGE_ERROR instead of extracting it.
+    const rows = [pendingRow()];
+    const client = createFakeClient(rows);
+    const payload = dppPayload({
+      '@context': [
+        'https://www.w3.org/ns/credentials/v2',
+        'https://vocabulary.uncefact.org/untp/0.7.0/context/',
+        'https://example.com/tenant/0.8.0/ext.jsonld',
+      ],
+      credentialSubject: { type: ['Product'], id: 'https://example.com/product/1', name: 'Merino batch' },
+    });
+
+    const result = await backfillCredentialDetails(client, { fetchArtifact: fetchJson(enveloped(payload)) });
+
+    expect(result.failures).toEqual([]);
+    expect(rows[0].detailsStatus).toBe(CredentialDetailsStatus.EXTRACTED);
+    expect(rows[0].coreDataModelVersion).toBe('0.7.0');
+    expect(rows[0].subjectName).toBe('Merino batch');
   });
 
   it('uses a stored coreDataModelVersion instead of deriving from @context', async () => {

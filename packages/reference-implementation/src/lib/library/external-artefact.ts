@@ -10,7 +10,7 @@ import {
 } from '@uncefact/untp-ri-services';
 import { CredentialDetailsError, CredentialDetailsStatus, ExternalContentKind } from '@/lib/prisma/generated';
 import { extractCredentialDetails } from '@/lib/credentials/extract-credential-details';
-import { versionsMatchingContext } from '@/lib/credentials/bridge-version';
+import { versionFromContext } from '@/lib/credentials/bridge-version';
 import { bridgeNameOf, coreCredentialTypeFromTypes } from './core-credential-type';
 import type { ExternalDetailsCapture } from '@/lib/prisma/repositories/external-credential.repository';
 import { appLogger } from '@/lib/api/logger';
@@ -189,16 +189,13 @@ export function captureExternalDetails(decoded: UNTPVerifiableCredential): {
     return failed("The credential's type names more than one core credential type, so no bridge can be chosen");
   }
   const bridgeName = bridgeNameOf(core);
-  const versions = versionsMatchingContext(bridgeName, decoded['@context']);
-  if (versions.length === 0) {
+  const version = versionFromContext(bridgeName, decoded['@context']);
+  if (!version) {
     return failed(`No registered bridge version for ${bridgeName} matched the credential @context`);
   }
-  if (versions.length > 1) {
-    return failed(`Ambiguous bridge version for ${bridgeName} from @context: ${versions.join(', ')}`);
-  }
-  const bridge = getBridge(bridgeName, versions[0]);
+  const bridge = getBridge(bridgeName, version);
   if (!bridge) {
-    return failed(`No bridge registered for ${bridgeName} v${versions[0]}`);
+    return failed(`No bridge registered for ${bridgeName} v${version}`);
   }
   try {
     return {
@@ -207,7 +204,7 @@ export function captureExternalDetails(decoded: UNTPVerifiableCredential): {
         fields: extractCredentialDetails(decoded, bridge),
         credentialType: assertedType(decoded.type, bridgeName),
         coreCredentialType: core,
-        coreDataModelVersion: versions[0],
+        coreDataModelVersion: version,
       },
     };
   } catch (error) {

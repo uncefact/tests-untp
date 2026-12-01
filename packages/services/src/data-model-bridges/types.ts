@@ -112,6 +112,16 @@ export type SubjectSummary = { id: string | undefined; name: string | undefined 
 // ── Bridge interface ──────────────────────────────────────────────────────────
 
 export interface IDataModelBridge<TSubject extends CredentialSubject = CredentialSubject> {
+  /**
+   * Builds the credential subject for this type and version from the given
+   * entities.
+   *
+   * A bridge registered for extraction only, such as the Digital Product
+   * Passport 0.8.0 bridge, refuses with `SubjectBuildingNotSupportedError`.
+   * Issuance for such a version takes the caller's credential subject as
+   * given, because it issues the caller's own payload and never calls this
+   * method.
+   */
   buildSubject(entities: BridgeEntities): TSubject;
   extractRefs(subject: TSubject): ExtractedRefs;
   /**

@@ -21,7 +21,7 @@ import {
 import { extractCredentialDetails } from './extract-credential-details';
 import { bridgeNameOf, coreCredentialTypeFromTypes, coreCredentialTypeOf } from '../library/core-credential-type';
 import { revealDecryptionKey } from './decryption-key-protection';
-import { versionsMatchingContext } from './bridge-version';
+import { versionFromContext } from './bridge-version';
 
 const BATCH_SIZE = 100;
 
@@ -486,20 +486,14 @@ function resolveVersion(row: PendingRecordRow, bridgeType: string, decoded: UNTP
     return row.coreDataModelVersion;
   }
 
-  const matches = versionsMatchingContext(bridgeType, decoded['@context']);
-  if (matches.length === 0) {
+  const version = versionFromContext(bridgeType, decoded['@context']);
+  if (!version) {
     throw new RowError(
       CredentialDetailsError.BRIDGE_ERROR,
       `No registered bridge version for ${bridgeType} matched the credential @context`,
     );
   }
-  if (matches.length > 1) {
-    throw new RowError(
-      CredentialDetailsError.BRIDGE_ERROR,
-      `Ambiguous bridge version for ${bridgeType} from @context: ${matches.join(', ')}`,
-    );
-  }
-  return matches[0];
+  return version;
 }
 
 /** Stops a misbehaving storage response from exhausting the operator's process. */

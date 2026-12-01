@@ -20,6 +20,8 @@ Each UNTP core data model type and version has a corresponding bridge that expos
 | `extractConformityClaim` | Credential subject → Conformity claim | Extracts the conformity claim for CVC validation. Returns `null` for credential types that carry no conformity claim |
 | `extractConformityClaimWithProvenance` | Credential subject → Conformity claim + source map | Same as `extractConformityClaim`, plus a map from each claim value back to the subject path it came from, so a validation warning can point at the submitted credential |
 
+A version registered for extraction only, such as the Digital Product Passport `0.8.0`, does not build a subject: its `buildSubject` throws `SubjectBuildingNotSupportedError` (see [Extract-only versions](./adding-a-bridge#extract-only-versions)).
+
 These are synchronous, stateless functions — they receive data in and return data out, with no configuration or side effects.
 
 ### Population
@@ -50,7 +52,7 @@ For credential types that include conformity data (DCC, DPP, DFR), bridges extra
 
 [Extensions](../api/data-models#untp-core-data-models-and-extensions) are custom variants that build on top of a UNTP core data model. Because extensions are expected to retain the core properties defined by the parent — they add fields but should not remove them — the same bridge that works for the core data model can also be applied to any extension of that type and version on a best-effort basis.
 
-This means an extension automatically gets population, extraction, and validation capabilities for its core properties without needing its own bridge. The bridge extracts what it can find — if an optional core property is absent from the extension's payload, the bridge simply skips it.
+This means an extension gets extraction and validation capabilities for its core properties without needing its own bridge, and gets population too when its parent version builds subjects. An extension of an extract-only version, such as the Digital Product Passport `0.8.0`, uses that version's bridge, so its `buildSubject` throws `SubjectBuildingNotSupportedError` as the parent's does. The bridge extracts what it can find. If an optional core property is absent from the extension's payload, the bridge simply skips it.
 
 ## Further reading
 
