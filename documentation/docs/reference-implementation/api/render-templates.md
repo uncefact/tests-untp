@@ -9,7 +9,7 @@ The render templates API manages **render templates** — the HTML templates tha
 
 Operations on this page that accept a request body are subject to the shared [request body size limit](../operations/api-pagination#request-body-size).
 
-This API provides CRUD operations for managing render templates, but the Reference Implementation's credential issuance endpoint does not inject render templates into credentials directly. The orchestration of fetching the appropriate render template, constructing the render method object, and attaching it to the credential payload is handled by the frontend (the web UI). This keeps the API stateless and allows the frontend to manage template selection as part of the credential issuance workflow.
+This API provides CRUD operations for managing render templates, but the Reference Implementation's credential issuance endpoint does not inject render templates into credentials directly. The caller fetches the appropriate render template from this API, constructs the render method object from its address and digest, and attaches it to the credential payload. A credential issued without a render method carries none. This keeps the API stateless and leaves template selection to the caller.
 
 For background on how render templates are stored, see [Storage Service](../services/storage-service).
 
@@ -40,7 +40,7 @@ A data model can have multiple render templates (e.g., different layouts for dif
 
 ### Default Templates
 
-Each tenant can designate one render template per data model as the **default** (`isDefault: true`). The default template is used when credential issuance needs a render template but none is explicitly specified.
+Each tenant can designate one render template per data model as the **default** (`isDefault: true`). The default marks the template a caller should use for that data model when it has no other choice. Issuance does not attach it.
 
 When a render template is created or updated with `isDefault: true`, any existing default for the same data model within the tenant is automatically demoted to `isDefault: false`.
 
