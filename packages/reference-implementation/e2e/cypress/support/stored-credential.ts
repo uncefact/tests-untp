@@ -6,8 +6,20 @@ function describeShape(value: unknown): string {
   return `object keys [${keys.join(', ') || 'none'}]`;
 }
 
-export function expectStatusListIndex(value: unknown, message: string, wire: 'stored' | 'signed'): void {
-  if (wire === 'stored') {
+/**
+ * Asserts the wire type of a status-list index. The stored form is always a
+ * decimal string. A signed credential carries a JSON integer up to UNTP 0.7.0,
+ * whose schemas type the index as an integer, and the decimal string the
+ * Bitstring Status List specification defines from 0.8.0. Each version accepts
+ * exactly one type.
+ */
+export function expectStatusListIndex(
+  value: unknown,
+  message: string,
+  wire: 'stored' | 'signed',
+  version: '0.7.0' | '0.8.0' = '0.7.0',
+): void {
+  if (wire === 'stored' || version === '0.8.0') {
     expect(value, message).to.be.a('string');
     expect(value, message).to.match(/^\d+$/);
     return;
