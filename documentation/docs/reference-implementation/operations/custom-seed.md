@@ -166,6 +166,7 @@ The `parentConfigId` must reference a core data model created by the default see
 | DigitalConformityCredential | 0.6.0 | `c3imzyum0txv1y9xkww88aktp` |
 | DigitalConformityCredential | 0.6.1 | `cttpz40pfgcfeue2wmbc3jti8` |
 | DigitalConformityCredential | 0.7.0 | `ca9ndkrc8lxmtsfzwynui40zy` |
+| DigitalConformityCredential | 0.8.0 (pre-release) | `cfb09k6o85szy7mxneps1ccs5` |
 | DigitalFacilityRecord | 0.6.0 | `ctfgtrsuiwv1fedo9t5swxhnk` |
 | DigitalFacilityRecord | 0.6.1 | `csrtste8ai2llop7ui8u6n11l` |
 | DigitalFacilityRecord | 0.7.0 | `cj3s37lt6pvh56ggspr9upt5m` |

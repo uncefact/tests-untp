@@ -350,6 +350,7 @@ describe('sanitiseTemplate', () => {
     ].map((name) => ['v0.7.0', name]),
     ['v0.8.0', 'digital_product_passport'],
     ['v0.8.0', 'digital_facility_record'],
+    ['v0.8.0', 'digital_conformity_credential'],
   ])('keeps the content of the bundled %s %s template and leaves its stored form unchanged', (version, name) => {
     const bundled = readFileSync(join(__dirname, '../../templates', version, name, 'template.hbs'), 'utf8');
     const stored = sanitiseTemplate(bundled);
