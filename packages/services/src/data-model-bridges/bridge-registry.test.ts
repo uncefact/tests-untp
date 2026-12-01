@@ -44,6 +44,17 @@ describe('bridge-registry', () => {
       );
     });
 
+    it('wires the DigitalFacilityRecord 0.8.0 entry to its own 0.8.0 spec, which refuses to build a subject', () => {
+      // Fails if the entry is wired to another version's spec, which would
+      // build a subject, or to another type's 0.8.0 spec, which would name
+      // that type in the refusal.
+      const bridge = getBridge('DigitalFacilityRecord', '0.8.0')!;
+
+      expect(() => bridge.buildSubject(createBridgeEntities({ product: createProduct() }))).toThrow(
+        new SubjectBuildingNotSupportedError('DigitalFacilityRecord', '0.8.0'),
+      );
+    });
+
     it('returns undefined for an unknown type', () => {
       expect(getBridge('UnknownType', '0.6.0')).toBeUndefined();
     });

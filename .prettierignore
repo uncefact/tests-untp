@@ -8,6 +8,9 @@ coverage
 # byte-identical to the upstream artefact, so formatting must not touch them.
 packages/services/src/data-model-bridges/data-models/dcc/versions/v070/__fixtures__/ConformityCredential_instance.json
 packages/services/src/data-model-bridges/data-models/dpp/versions/v080/__fixtures__/DigitalProductPassport_instance.json
+packages/services/src/data-model-bridges/data-models/dfr/versions/v080/__fixtures__/DigitalFacilityRecord_battery_instance.json
+packages/services/src/data-model-bridges/data-models/dfr/versions/v080/__fixtures__/DigitalFacilityRecord_instance.json
+packages/services/src/data-model-bridges/data-models/dfr/versions/v080/__fixtures__/DigitalFacilityRecord_smelter_instance.json
 
 # Vendored UNTP artefacts and the modules generated from them (packages/untp-utils/scripts/refresh-artefacts.mjs)
 packages/untp-utils/artefacts

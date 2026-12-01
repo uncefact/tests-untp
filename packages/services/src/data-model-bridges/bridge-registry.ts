@@ -10,6 +10,7 @@ import { dccV070Spec } from './data-models/dcc/versions/v070/index.js';
 import { dfrV060Spec } from './data-models/dfr/versions/v060/index.js';
 import { dfrV061Spec } from './data-models/dfr/versions/v061/index.js';
 import { dfrV070Spec } from './data-models/dfr/versions/v070/index.js';
+import { dfrV080Spec } from './data-models/dfr/versions/v080/index.js';
 import { diaV060Spec } from './data-models/dia/versions/v060/index.js';
 import { diaV061Spec } from './data-models/dia/versions/v061/index.js';
 import { diaV070Spec } from './data-models/dia/versions/v070/index.js';
@@ -33,6 +34,7 @@ const registry: Record<string, Record<string, IDataModelBridge>> = {
     '0.6.0': makeBridge(dfrV060Spec),
     '0.6.1': makeBridge(dfrV061Spec),
     '0.7.0': makeBridge(dfrV070Spec),
+    '0.8.0': makeBridge(dfrV080Spec),
   },
   DigitalIdentityAnchor: {
     '0.6.0': makeBridge(diaV060Spec),
