@@ -55,6 +55,14 @@ describe('bridge-registry', () => {
       );
     });
 
+    it('wires the DigitalConformityCredential 0.8.0 entry to its own 0.8.0 spec, which refuses to build a subject', () => {
+      const bridge = getBridge('DigitalConformityCredential', '0.8.0')!;
+
+      expect(() => bridge.buildSubject(createBridgeEntities({ product: createProduct() }))).toThrow(
+        new SubjectBuildingNotSupportedError('DigitalConformityCredential', '0.8.0'),
+      );
+    });
+
     it('returns undefined for an unknown type', () => {
       expect(getBridge('UnknownType', '0.6.0')).toBeUndefined();
     });

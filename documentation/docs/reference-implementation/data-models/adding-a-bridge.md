@@ -18,7 +18,7 @@ If a new UNTP version has **no structural changes** for a given credential type 
 
 ## Extract-only versions
 
-A version can be registered for reading only. The bridge then extracts references and the subject summary, and its `buildSubject` throws `SubjectBuildingNotSupportedError`. The Digital Product Passport and Digital Facility Record `0.8.0` bridges work this way. `0.8.0` is the version number upstream gives the UNTP v1 candidate. Issuance takes the caller's own credential payload and never calls the builder, so building a v1 subject waits until the Reference Implementation has screens that need it.
+A version can be registered for reading only. The bridge then extracts references and the subject summary, and its `buildSubject` throws `SubjectBuildingNotSupportedError`. The Digital Product Passport, Digital Facility Record and Digital Conformity Credential `0.8.0` bridges work this way. `0.8.0` is the version number upstream gives the UNTP v1 candidate. Issuance takes the caller's own credential payload and never calls the builder, so building a v1 subject waits until the Reference Implementation has screens that need it.
 
 ## Where things live
 
