@@ -301,6 +301,20 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
       contextUrl: 'https://vocabulary.uncefact.org/untp/0.8.0/context/',
       websiteUrl: 'https://untp.unece.org/docs/specification/conformity-credential/',
     });
+    const v1IdentityAnchor = await prisma.dataModel.findUniqueOrThrow({
+      where: { id: 'cewop072wss0af2hgfo6c1av1' },
+    });
+    expect(v1IdentityAnchor).toMatchObject({
+      name: 'Digital Identity Anchor v1 (pre-release)',
+      credentialType: 'DigitalIdentityAnchor',
+      version: '0.8.0',
+      tenantId: SYSTEM_TENANT_ID,
+      isExtension: false,
+      parentConfigId: null,
+      schemaUrl: 'https://untp.unece.org/artefacts/schema/v0.8.0/dia/DigitalIdentityAnchor.json',
+      contextUrl: 'https://vocabulary.uncefact.org/untp/0.8.0/context/',
+      websiteUrl: 'https://untp.unece.org/docs/specification/identity-anchor/',
+    });
 
     // Every category gated on DATA_ENCRYPTION_KEY (unset) or SYSTEM_DID
     // (unset) is absent.
@@ -546,9 +560,9 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
 
       expect(summary.categoriesPartial).toContain('renderTemplates');
       expect(summary.categoriesSeeded).not.toContain('renderTemplates');
-      // 17 of the 18 core data models' templates are still missing; only
+      // 18 of the 19 core data models' templates are still missing; only
       // the one this test made "exist" is absent from the skipped list.
-      expect(summary.partialDetails.renderTemplates.length).toBe(17);
+      expect(summary.partialDetails.renderTemplates.length).toBe(18);
       expect(
         summary.partialDetails.renderTemplates.some(
           (detail) => detail.includes(targetCredentialType) && detail.includes(targetVersion),

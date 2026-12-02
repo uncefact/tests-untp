@@ -759,6 +759,16 @@ export async function main() {
         templateDir: 'digital_conformity_credential',
         websiteUrl: 'https://untp.unece.org/docs/specification/conformity-credential/',
       },
+      {
+        id: 'cewop072wss0af2hgfo6c1av1',
+        templateId: 'cpkdc84yo7ez4er6cuhwu7ao1',
+        credentialType: 'DigitalIdentityAnchor',
+        version: '0.8.0',
+        name: 'Digital Identity Anchor v1 (pre-release)',
+        shortCode: 'dia',
+        templateDir: 'digital_identity_anchor',
+        websiteUrl: 'https://untp.unece.org/docs/specification/identity-anchor/',
+      },
     ];
 
     for (const dm of coreDataModels) {

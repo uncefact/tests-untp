@@ -44,6 +44,7 @@ describe('every core data model the seed creates ships its default render templa
     expect(entries).toContainEqual({ version: '0.8.0', templateDir: 'digital_product_passport' });
     expect(entries).toContainEqual({ version: '0.8.0', templateDir: 'digital_facility_record' });
     expect(entries).toContainEqual({ version: '0.8.0', templateDir: 'digital_conformity_credential' });
+    expect(entries).toContainEqual({ version: '0.8.0', templateDir: 'digital_identity_anchor' });
     const missing = entries
       .map(({ version, templateDir }) => path.join(`v${version}`, templateDir, 'template.hbs'))
       .filter((relative) => !fs.existsSync(path.join(templatesBase, relative)));
