@@ -1,0 +1,96 @@
+{
+  "type": [
+    "DigitalIdentityAnchor",
+    "RecognizedEntityCredential",
+    "VerifiableCredential"
+  ],
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "id": "https://credentials.sample-registrars-office.example.org/dia/LT-41872",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-registrars-office.example.org",
+    "name": "Sample Registrars Office"
+  },
+  "validFrom": "2024-03-15T12:00:00Z",
+  "validUntil": "2034-03-15T12:00:00Z",
+  "name": "Land title registration",
+  "credentialStatus": {
+    "id": "https://example-cab.com/credentials/status/3#94567",
+    "type": "BitstringStatusListEntry",
+    "statusPurpose": "refresh",
+    "statusListIndex": "94567",
+    "statusListCredential": "https://example-cab.com/credentials/status/4"
+  },
+  "issuingSoftware": {
+    "id": "https://sample-software-vendor.example.com/.well-known/untp/software/passport-builder/2026.04.1",
+    "name": "Sample Passport Builder",
+    "version": "2026.04.1",
+    "vendor": {
+      "id": "did:web:sample-software-vendor.example.com",
+      "name": "Sample Software Vendor Inc"
+    }
+  },
+  "credentialSubject": {
+    "type": [
+      "RecognizedEntity"
+    ],
+    "id": "did:web:sample-company.example.com",
+    "name": "Sample Company Pty Ltd",
+    "alsoKnownAs": {
+      "id": "https://sample-registrars-office.example.org/registers/business/entities/BR-87654321",
+      "name": "Sample Company Pty Ltd"
+    },
+    "registration": [
+      {
+        "type": [
+          "RegisteredIdentity"
+        ],
+        "id": "https://sample-registrars-office.example.org/registers/land/titles/LT-41872",
+        "registeredId": "LT-41872",
+        "registeredName": "Sample Parcel 41872",
+        "registeredDate": "2021-11-08",
+        "register": {
+          "type": [
+            "Register"
+          ],
+          "id": "https://sample-registrars-office.example.org/registers/land",
+          "name": "Sample Land Register",
+          "registerType": "land"
+        },
+        "controlType": "owner",
+        "recognitionScope": [
+          {
+            "type": [
+              "RecognitionScope"
+            ],
+            "id": "https://sample-registrars-office.example.org/tenure-types/freehold",
+            "name": "Freehold Title"
+          }
+        ],
+        "geoBoundary": [
+          {
+            "latitude": 40.4168,
+            "longitude": -3.7038
+          },
+          {
+            "latitude": 40.4172,
+            "longitude": -3.7031
+          },
+          {
+            "latitude": 40.4166,
+            "longitude": -3.7024
+          },
+          {
+            "latitude": 40.4168,
+            "longitude": -3.7038
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -63,6 +63,20 @@ describe('bridge-registry', () => {
       );
     });
 
+    it('wires the DigitalIdentityAnchor 0.8.0 entry to its own 0.8.0 spec, which reads registrations and refuses to build', () => {
+      // Fails if the entry is wired to the v0.7.0 spec or extractor, which
+      // reads no registration, or to another type's 0.8.0 spec, which would
+      // name that type in the refusal.
+      const bridge = getBridge('DigitalIdentityAnchor', '0.8.0')!;
+
+      expect(
+        bridge.extractRefs({ registration: [{ registeredId: 'BR-1', register: { registerType: 'business' } }] }),
+      ).toEqual({ organisations: [{ id: 'BR-1' }], facilities: [], products: [] });
+      expect(() => bridge.buildSubject(createBridgeEntities({ product: createProduct() }))).toThrow(
+        new SubjectBuildingNotSupportedError('DigitalIdentityAnchor', '0.8.0'),
+      );
+    });
+
     it('returns undefined for an unknown type', () => {
       expect(getBridge('UnknownType', '0.6.0')).toBeUndefined();
     });

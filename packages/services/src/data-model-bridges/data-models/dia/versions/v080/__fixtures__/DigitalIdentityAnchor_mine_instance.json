@@ -1,0 +1,93 @@
+{
+  "type": [
+    "DigitalIdentityAnchor",
+    "RecognizedEntityCredential",
+    "VerifiableCredential"
+  ],
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "id": "https://credentials.sample-mining-cadastre.example.com/dia/ML-0012",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-mining-cadastre.example.com",
+    "name": "Sample Mining Cadastre"
+  },
+  "validFrom": "2025-01-01T00:00:00Z",
+  "validUntil": "2028-12-31T00:00:00Z",
+  "name": "Mining licence registration",
+  "issuingSoftware": {
+    "id": "https://sample-software-vendor.example.com/.well-known/untp/software/passport-builder/2026.04.1",
+    "name": "Sample Passport Builder",
+    "version": "2026.04.1",
+    "vendor": {
+      "id": "did:web:sample-software-vendor.example.com",
+      "name": "Sample Software Vendor Inc"
+    }
+  },
+  "credentialSubject": {
+    "type": [
+      "RecognizedEntity"
+    ],
+    "id": "did:web:sample-mine.example.com",
+    "name": "Sample Mine Operator Ltd",
+    "alsoKnownAs": {
+      "id": "https://sample-business-register.example.com/registers/business/entities/BR-00071234",
+      "name": "Sample Mine Operator Ltd"
+    },
+    "registration": [
+      {
+        "type": [
+          "RegisteredIdentity"
+        ],
+        "id": "https://sample-mining-cadastre.example.com/registers/mining-licence/licences/ML-0012",
+        "registeredId": "ML-0012",
+        "registeredName": "Sample Copper Mine",
+        "registeredDate": "2003-09-22",
+        "register": {
+          "type": [
+            "Register"
+          ],
+          "id": "https://sample-mining-cadastre.example.com/registers/mining-licence",
+          "name": "Sample Mining Licence Register",
+          "registerType": "facility"
+        },
+        "controlType": "operator",
+        "recognitionScope": [
+          {
+            "type": [
+              "RecognitionScope"
+            ],
+            "id": "https://sample-mining-cadastre.example.com/licence-types/large-scale-mining",
+            "name": "Large-Scale Mining Licence"
+          }
+        ],
+        "geoBoundary": [
+          {
+            "latitude": -12.15,
+            "longitude": 26.35
+          },
+          {
+            "latitude": -12.15,
+            "longitude": 26.41
+          },
+          {
+            "latitude": -12.2,
+            "longitude": 26.41
+          },
+          {
+            "latitude": -12.2,
+            "longitude": 26.35
+          },
+          {
+            "latitude": -12.15,
+            "longitude": 26.35
+          }
+        ]
+      }
+    ]
+  }
+}

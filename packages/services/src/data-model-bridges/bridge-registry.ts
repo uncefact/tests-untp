@@ -15,6 +15,7 @@ import { dfrV080Spec } from './data-models/dfr/versions/v080/index.js';
 import { diaV060Spec } from './data-models/dia/versions/v060/index.js';
 import { diaV061Spec } from './data-models/dia/versions/v061/index.js';
 import { diaV070Spec } from './data-models/dia/versions/v070/index.js';
+import { diaV080Spec } from './data-models/dia/versions/v080/index.js';
 import { dteV060Spec } from './data-models/dte/versions/v060/index.js';
 import { dteV061Spec } from './data-models/dte/versions/v061/index.js';
 import { dteV070Spec } from './data-models/dte/versions/v070/index.js';
@@ -42,6 +43,7 @@ const registry: Record<string, Record<string, IDataModelBridge>> = {
     '0.6.0': makeBridge(diaV060Spec),
     '0.6.1': makeBridge(diaV061Spec),
     '0.7.0': makeBridge(diaV070Spec),
+    '0.8.0': makeBridge(diaV080Spec),
   },
   DigitalTraceabilityEvent: {
     '0.6.0': makeBridge(dteV060Spec),

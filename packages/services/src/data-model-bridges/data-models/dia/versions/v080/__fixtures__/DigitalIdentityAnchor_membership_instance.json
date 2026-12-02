@@ -1,0 +1,84 @@
+{
+  "type": [
+    "DigitalIdentityAnchor",
+    "RecognizedEntityCredential",
+    "VerifiableCredential"
+  ],
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://vocabulary.uncefact.org/untp/0.8.0/context/"
+  ],
+  "id": "https://credentials.sample-beekeepers.example.org/dia/MB-4471",
+  "issuer": {
+    "type": [
+      "Party"
+    ],
+    "id": "did:web:sample-beekeepers.example.org",
+    "name": "Sample Beekeepers Association"
+  },
+  "validFrom": "2024-03-15T12:00:00Z",
+  "validUntil": "2034-03-15T12:00:00Z",
+  "name": "Association membership",
+  "credentialStatus": {
+    "id": "https://example-cab.com/credentials/status/3#94567",
+    "type": "BitstringStatusListEntry",
+    "statusPurpose": "refresh",
+    "statusListIndex": "94567",
+    "statusListCredential": "https://example-cab.com/credentials/status/4"
+  },
+  "issuingSoftware": {
+    "id": "https://sample-software-vendor.example.com/.well-known/untp/software/passport-builder/2026.04.1",
+    "name": "Sample Passport Builder",
+    "version": "2026.04.1",
+    "vendor": {
+      "id": "did:web:sample-software-vendor.example.com",
+      "name": "Sample Software Vendor Inc"
+    }
+  },
+  "credentialSubject": {
+    "type": [
+      "RecognizedEntity"
+    ],
+    "id": "did:web:sample-beekeeper.example.com",
+    "name": "Sample Beekeeper",
+    "alsoKnownAs": {
+      "id": "https://sample-apiary-register.example.org/beekeepers/BK-20417",
+      "name": "Sample Beekeeper"
+    },
+    "registration": [
+      {
+        "type": [
+          "RegisteredIdentity"
+        ],
+        "id": "https://sample-beekeepers.example.org/registers/membership/members/MB-4471",
+        "registeredId": "MB-4471",
+        "registeredDate": "2017-09-01",
+        "register": {
+          "type": [
+            "Register"
+          ],
+          "id": "https://sample-beekeepers.example.org/registers/membership",
+          "name": "Sample Beekeepers Membership Register",
+          "registerType": "membership"
+        },
+        "controlType": "self",
+        "recognitionScope": [
+          {
+            "type": [
+              "RecognitionScope"
+            ],
+            "id": "https://sample-beekeepers.example.org/classes/certified-producer",
+            "name": "Certified Producer"
+          },
+          {
+            "type": [
+              "RecognitionScope"
+            ],
+            "id": "https://sample-beekeepers.example.org/standards/apiary-practice/v2",
+            "name": "Sample Apiary Practice Standard v2"
+          }
+        ]
+      }
+    ]
+  }
+}

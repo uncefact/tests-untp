@@ -137,13 +137,17 @@ describe('versionFromContext', () => {
       'DigitalConformityCredential',
       'src/data-model-bridges/data-models/dcc/versions/v080/__fixtures__/ConformityCredential_instance.json',
     ],
+    [
+      'DigitalIdentityAnchor',
+      'src/data-model-bridges/data-models/dia/versions/v080/__fixtures__/DigitalIdentityAnchor_instance.json',
+    ],
   ])('reads the published %s sample as 0.8.0 from its second @context entry', (type, fixture) => {
     expect(versionFromContext(type, readJson(join(SERVICES, fixture))['@context'])).toBe('0.8.0');
   });
 
   it('has one cell per type, version, spelling, position and foreign context', () => {
-    // 5 types; 28 declared spellings across them; 2 positions; with and without a foreign context.
-    expect(cells).toHaveLength(112);
+    // 5 types; 29 declared spellings across them; 2 positions; with and without a foreign context.
+    expect(cells).toHaveLength(116);
   });
 
   it.each(cells)(

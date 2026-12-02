@@ -43,6 +43,16 @@ version numbers follow semantic versioning. The package ships via the
   Its references carry no scheme URL and no standard or regulation URLs, and a
   criterion that points at a scheme profile, a standard or a regulation is
   still read as a criterion.
+- **data-model-bridges:** the registry holds a Digital Identity Anchor `0.8.0`
+  bridge. It only extracts: `buildSubject` throws
+  `SubjectBuildingNotSupportedError`, and the subject summary reads the
+  top-level `id` and `name`. It has its own extractor, because the v1 subject
+  lists its registrations under `registration[]`. It reads the registrations
+  in order: a `business` register gives an organisation reference, `facility`
+  and `land` give a facility reference, and `product` gives a product
+  reference. Other register types give no reference, and neither does a
+  registration whose `registeredId` is not a non-empty string. The reference
+  carries the `registeredId` without surrounding whitespace.
 - **data-model-bridges:** the v0.7.0 DCC extractor projects `profileScore` and per-assessment `assessedScores` only when present, with source-map entries for each score code.
 - **verifiable-credential:** `sign` takes an optional second `SignOptions`
   argument. `statusPurposes` names the status purposes to mint and the order
