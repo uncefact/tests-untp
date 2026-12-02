@@ -725,10 +725,10 @@ export async function main() {
         shortCode: 'dte',
         templateDir: 'digital_traceability_event',
       },
-      // A pre-release of the UNTP v1 candidate, seeded before UNTP tags the
+      // Pre-releases of the UNTP v1 candidate, seeded before UNTP tags the
       // release. A later Reference Implementation release adds the released
-      // version. The specification page for this version is not at the
-      // computed address, so the entry sets it.
+      // version. The specification pages for this version are not at the
+      // computed address, so each entry sets its own.
       {
         id: 'cpefyrmx8vbbb1g5qrintx9vf',
         templateId: 'cotkkftmki4dfaaizo1smcwkx',
@@ -738,6 +738,16 @@ export async function main() {
         shortCode: 'dpp',
         templateDir: 'digital_product_passport',
         websiteUrl: 'https://untp.unece.org/docs/specification/product-passport/',
+      },
+      {
+        id: 'cv6h4zikdgt3l9rcel22otq4z',
+        templateId: 'ciac7w44oxjpf5p3o1m209b00',
+        credentialType: 'DigitalFacilityRecord',
+        version: '0.8.0',
+        name: 'Digital Facility Record v1 (pre-release)',
+        shortCode: 'dfr',
+        templateDir: 'digital_facility_record',
+        websiteUrl: 'https://untp.unece.org/docs/specification/facility-record/',
       },
     ];
 

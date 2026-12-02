@@ -258,11 +258,11 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
     expect(await prisma.tenant.count({ where: { id: SYSTEM_TENANT_ID } })).toBe(1);
     expect(await prisma.dataModel.count()).toBeGreaterThan(0);
 
-    // The pre-release v1 passport row is what a tenant picks when issuing a
-    // v1 passport, so its stored fields must be the ones the seed entry
-    // declares. Its specification page is not at the address computed from
-    // type and version, so the website address shows the entry's own value
-    // reached the row.
+    // A pre-release v1 row is what a tenant picks when issuing a v1
+    // credential of that type, so its stored fields must be the ones the seed
+    // entry declares. Its specification page is not at the address computed
+    // from type and version, so the website address shows the entry's own
+    // value reached the row.
     const v1Passport = await prisma.dataModel.findUniqueOrThrow({ where: { id: 'cpefyrmx8vbbb1g5qrintx9vf' } });
     expect(v1Passport).toMatchObject({
       name: 'Digital Product Passport v1 (pre-release)',
@@ -274,6 +274,18 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
       schemaUrl: 'https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json',
       contextUrl: 'https://vocabulary.uncefact.org/untp/0.8.0/context/',
       websiteUrl: 'https://untp.unece.org/docs/specification/product-passport/',
+    });
+    const v1FacilityRecord = await prisma.dataModel.findUniqueOrThrow({ where: { id: 'cv6h4zikdgt3l9rcel22otq4z' } });
+    expect(v1FacilityRecord).toMatchObject({
+      name: 'Digital Facility Record v1 (pre-release)',
+      credentialType: 'DigitalFacilityRecord',
+      version: '0.8.0',
+      tenantId: SYSTEM_TENANT_ID,
+      isExtension: false,
+      parentConfigId: null,
+      schemaUrl: 'https://untp.unece.org/artefacts/schema/v0.8.0/dfr/DigitalFacilityRecord.json',
+      contextUrl: 'https://vocabulary.uncefact.org/untp/0.8.0/context/',
+      websiteUrl: 'https://untp.unece.org/docs/specification/facility-record/',
     });
 
     // Every category gated on DATA_ENCRYPTION_KEY (unset) or SYSTEM_DID
@@ -520,9 +532,9 @@ describe('seed.ts: fails loudly on missing configuration (ADR-045)', () => {
 
       expect(summary.categoriesPartial).toContain('renderTemplates');
       expect(summary.categoriesSeeded).not.toContain('renderTemplates');
-      // 15 of the 16 core data models' templates are still missing; only
+      // 16 of the 17 core data models' templates are still missing; only
       // the one this test made "exist" is absent from the skipped list.
-      expect(summary.partialDetails.renderTemplates.length).toBe(15);
+      expect(summary.partialDetails.renderTemplates.length).toBe(16);
       expect(
         summary.partialDetails.renderTemplates.some(
           (detail) => detail.includes(targetCredentialType) && detail.includes(targetVersion),

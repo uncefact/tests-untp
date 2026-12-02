@@ -52,21 +52,18 @@ For credential types that include conformity data (DCC, DPP, DFR), bridges extra
 
 This means an extension automatically gets population, extraction, and validation capabilities for its core properties without needing its own bridge. The bridge extracts what it can find — if an optional core property is absent from the extension's payload, the bridge simply skips it.
 
-## Pre-release UNTP v1 product passport
+## Pre-release UNTP v1 data models
 
-UNTP has not yet tagged its v1 release. Until it does, the Reference Implementation seeds the v1 candidate of the Digital Product Passport as a system data model named **Digital Product Passport v1 (pre-release)**. Its version is `0.8.0`, the number the v1 artefacts carry in their folders and in their context address.
+UNTP has not yet tagged its v1 release. Until it does, the Reference Implementation seeds the v1 candidate of each credential type below as a system data model whose name ends in **v1 (pre-release)**. Their version is `0.8.0`, the number the v1 artefacts carry in their folders and in their context address, and they share the context `https://vocabulary.uncefact.org/untp/0.8.0/context/`.
 
-| Field | Value |
-|-------|-------|
-| Credential type | `DigitalProductPassport` |
-| Version | `0.8.0` |
-| Schema | `https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json` |
-| Context | `https://vocabulary.uncefact.org/untp/0.8.0/context/` |
-| Specification page | [Digital Product Passport](https://untp.unece.org/docs/specification/product-passport/), the v1 candidate |
+| Name | Credential type | Schema | Specification page |
+|------|-----------------|--------|--------------------|
+| Digital Product Passport v1 (pre-release) | `DigitalProductPassport` | `https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json` | [Digital Product Passport](https://untp.unece.org/docs/specification/product-passport/) |
+| Digital Facility Record v1 (pre-release) | `DigitalFacilityRecord` | `https://untp.unece.org/artefacts/schema/v0.8.0/dfr/DigitalFacilityRecord.json` | [Digital Facility Record](https://untp.unece.org/docs/specification/facility-record/) |
 
-The seed also uploads the v1 default render template and records it as this model's system default. Like every seeded data model, it is created once: a later seed finds the row by its id and leaves its name and addresses as they are, even when a newer release changes them, and the render template is also uploaded once and is not refreshed by a later seed.
+For each, the seed also uploads the v1 default render template and records it as the model's system default. Like every seeded data model, each is created once: a later seed finds the row by its id and leaves its name and addresses as they are, even when a newer release changes them, and the render template is also uploaded once and is not refreshed by a later seed.
 
-This row is a pre-release of the v1 candidate. When UNTP tags the release, a later version of the Reference Implementation adds the released version. How this row is treated then is tracked in [#1238](https://github.com/uncefact/tests-untp/issues/1238).
+These rows are pre-releases of the v1 candidate. When UNTP tags the release, a later version of the Reference Implementation adds the released version. How these rows are treated then is tracked in [#1238](https://github.com/uncefact/tests-untp/issues/1238).
 
 ## Further reading
 
