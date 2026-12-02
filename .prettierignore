@@ -12,6 +12,10 @@ packages/services/src/data-model-bridges/data-models/dfr/versions/v080/__fixture
 packages/services/src/data-model-bridges/data-models/dfr/versions/v080/__fixtures__/DigitalFacilityRecord_instance.json
 packages/services/src/data-model-bridges/data-models/dfr/versions/v080/__fixtures__/DigitalFacilityRecord_smelter_instance.json
 packages/services/src/data-model-bridges/data-models/dcc/versions/v080/__fixtures__/ConformityCredential_instance.json
+packages/services/src/data-model-bridges/data-models/dia/versions/v080/__fixtures__/DigitalIdentityAnchor_instance.json
+packages/services/src/data-model-bridges/data-models/dia/versions/v080/__fixtures__/DigitalIdentityAnchor_land_multiregister_instance.json
+packages/services/src/data-model-bridges/data-models/dia/versions/v080/__fixtures__/DigitalIdentityAnchor_membership_instance.json
+packages/services/src/data-model-bridges/data-models/dia/versions/v080/__fixtures__/DigitalIdentityAnchor_mine_instance.json
 
 # Vendored UNTP artefacts and the modules generated from them (packages/untp-utils/scripts/refresh-artefacts.mjs)
 packages/untp-utils/artefacts

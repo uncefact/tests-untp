@@ -129,6 +129,19 @@ const CASES: Record<string, Record<string, Case>> = {
       },
       expected: { id: 'did:web:samplecompany.com/123456789', name: 'Sample business Ltd' },
     },
+    '0.8.0': {
+      // The subject is now the RecognizedEntity, which carries `name` again.
+      // The registration's `registeredName` is not the entity's name.
+      subject: {
+        type: ['RecognizedEntity'],
+        id: 'did:web:sample-company.example.com',
+        name: 'Sample Company Pty Ltd',
+        registration: [
+          { type: ['RegisteredIdentity'], registeredId: 'LT-41872', registeredName: 'Sample Parcel 41872' },
+        ],
+      },
+      expected: { id: 'did:web:sample-company.example.com', name: 'Sample Company Pty Ltd' },
+    },
   },
   DigitalTraceabilityEvent: {
     '0.6.0': TRACEABILITY_EVENTS_0_6,
