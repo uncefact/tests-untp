@@ -60,6 +60,7 @@ UNTP has not yet tagged its v1 release. Until it does, the Reference Implementat
 |------|-----------------|--------|--------------------|
 | Digital Product Passport v1 (pre-release) | `DigitalProductPassport` | `https://untp.unece.org/artefacts/schema/v0.8.0/dpp/DigitalProductPassport.json` | [Digital Product Passport](https://untp.unece.org/docs/specification/product-passport/) |
 | Digital Facility Record v1 (pre-release) | `DigitalFacilityRecord` | `https://untp.unece.org/artefacts/schema/v0.8.0/dfr/DigitalFacilityRecord.json` | [Digital Facility Record](https://untp.unece.org/docs/specification/facility-record/) |
+| Digital Conformity Credential v1 (pre-release) | `DigitalConformityCredential` | `https://untp.unece.org/artefacts/schema/v0.8.0/dcc/ConformityCredential.json` | [Digital Conformity Credential](https://untp.unece.org/docs/specification/conformity-credential/) |
 
 For each, the seed also uploads the v1 default render template and records it as the model's system default. Like every seeded data model, each is created once: a later seed finds the row by its id and leaves its name and addresses as they are, even when a newer release changes them, and the render template is also uploaded once and is not refreshed by a later seed.
 

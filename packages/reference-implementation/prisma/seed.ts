@@ -749,6 +749,16 @@ export async function main() {
         templateDir: 'digital_facility_record',
         websiteUrl: 'https://untp.unece.org/docs/specification/facility-record/',
       },
+      {
+        id: 'cfb09k6o85szy7mxneps1ccs5',
+        templateId: 'c0wyf3cctmlbfk521xe6h1sq1',
+        credentialType: 'DigitalConformityCredential',
+        version: '0.8.0',
+        name: 'Digital Conformity Credential v1 (pre-release)',
+        shortCode: 'dcc',
+        templateDir: 'digital_conformity_credential',
+        websiteUrl: 'https://untp.unece.org/docs/specification/conformity-credential/',
+      },
     ];
 
     for (const dm of coreDataModels) {
