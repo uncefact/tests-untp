@@ -174,6 +174,7 @@ The `parentConfigId` must reference a core data model created by the default see
 | DigitalIdentityAnchor | 0.6.0 | `cz9raijqcay5nzmq59geoggrk` |
 | DigitalIdentityAnchor | 0.6.1 | `cn5u63huxvqgdwppebaxmqt9l` |
 | DigitalIdentityAnchor | 0.7.0 | `cw0tzf723j1oql3u4s1r0c2g2` |
+| DigitalIdentityAnchor | 0.8.0 (pre-release) | `cewop072wss0af2hgfo6c1av1` |
 | DigitalTraceabilityEvent | 0.6.0 | `crqvpwffc0k2p4bvr8za1ii6j` |
 | DigitalTraceabilityEvent | 0.6.1 | `cwb7m3k0hpz9xqft6rjn2oe4s` |
 | DigitalTraceabilityEvent | 0.7.0 | `cfhlj3bumipb74z8irp6uiuxn` |
