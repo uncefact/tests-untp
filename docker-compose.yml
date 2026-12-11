@@ -60,7 +60,8 @@ services:
       - /untp-playground/node_modules
     environment:
       - NODE_ENV=development
-      - VERIFICATION_SERVICE_URL=${VERIFICATION_SERVICE_URL:-http://localhost:3332/agent/routeVerificationCredential}
+      # Called server-side, so use VCkit's service name: localhost here is this container.
+      - VERIFICATION_SERVICE_URL=${VERIFICATION_SERVICE_URL:-http://vckit-api:3332/agent/routeVerificationCredential}
       - VERIFICATION_SERVICE_TOKEN=${VERIFICATION_SERVICE_TOKEN:-test123}
       # Pass through only when set so the production-safe default remains off.
       - FETCH_ALLOW_PRIVATE_URLS
