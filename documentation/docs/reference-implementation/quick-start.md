@@ -56,13 +56,15 @@ The Docker Compose stack starts the following services. Each is an independent c
 |---------|-----------|-----|-------------|
 | Reference Implementation | `ri` | `http://localhost:3003` | REST API (and web UI, when available) |
 | Reference Implementation Worker | `ri-worker` | none (serves nothing) | Runs the background jobs the web process enqueues, such as verifying a registered credential; the same image as `ri` with a different entrypoint |
-| Keycloak | `keycloak` | `http://localhost:8080` | Federated identity provider — handles authentication and issues tokens |
+| Keycloak | `keycloak` | `http://keycloak.localhost:8080` | Federated identity provider — handles authentication and issues tokens |
 | VCKit | `vckit-api` | `http://localhost:3332` | Verifiable credential service — signs and verifies credentials, manages DIDs |
 | VCKit Database | `db` | `localhost:5432` | PostgreSQL database for VCKit (key material, DIDs, credential metadata) |
 | Storage Service | `storage-service` | `http://localhost:3334` | Stores credentials, render templates, and other binary data |
 | Identity Resolver | `identity-resolver-service` | `http://localhost:3000` | Resolves identifiers to linked resources such as credentials |
 | Object Store | `identity-resolver-service-object-store` | `http://localhost:9000` | MinIO instance used by the identity resolver for persistent storage |
 | Reference Implementation Database | `ri-db` | `localhost:5433` | PostgreSQL database for the Reference Implementation |
+
+Keycloak uses `keycloak.localhost` so that your browser and the containers reach it at the same address, and tokens carry the issuer the Reference Implementation expects. Most browsers and operating systems resolve `*.localhost` to your own machine. If signing in stops at an address that cannot be found, add `127.0.0.1 keycloak.localhost` to your hosts file.
 
 ## Stop the Stack
 

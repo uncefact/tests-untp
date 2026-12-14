@@ -28,7 +28,7 @@ See the [Quick Start guide](https://uncefact.github.io/tests-untp/docs/next/refe
 
 For local development with hot reloading, stop the RI container and run it locally from the **repository root**.
 
-> **Warning**: Running the RI on the host needs a one-line Keycloak change first. The Compose config sets `KC_HOSTNAME` to `http://keycloak:8080` for the containerised RI, but the host process cannot resolve `keycloak:8080` and the issuer in Keycloak's tokens would not match, so API authentication fails. Before the steps below, change `KC_HOSTNAME` to `http://localhost:8080` in `docker-compose.yml` and recreate Keycloak with `docker compose up -d keycloak`. Revert it to `http://keycloak:8080` before running the RI in Docker again.
+> **Note**: The host process reaches Keycloak at `http://keycloak.localhost:8080`, the same issuer the containerised RI and the browser use, so Keycloak needs no change. Most systems resolve `*.localhost` to loopback. If yours does not, add `127.0.0.1 keycloak.localhost` to your hosts file.
 
 ```bash
 docker compose stop ri

@@ -25,10 +25,21 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-changeme}
       KC_HEALTH_ENABLED: 'true'
-      KC_HOSTNAME: http://keycloak:8080
+      # One URL for the browser and for containers, so the issuer in tokens and
+      # in discovery matches everywhere. Browsers and most host resolvers send
+      # *.localhost to loopback (the published port below); containers resolve
+      # it to this service through the network alias. Keycloak listens on
+      # KEYCLOAK_PORT inside the container too, so the port is the same on both
+      # sides.
+      KC_HOSTNAME: http://keycloak.localhost:${KEYCLOAK_PORT:-8080}
       KC_HOSTNAME_STRICT: 'false'
+      KC_HTTP_PORT: ${KEYCLOAK_PORT:-8080}
+    networks:
+      default:
+        aliases:
+          - keycloak.localhost
     ports:
-      - '127.0.0.1:${KEYCLOAK_PORT:-8080}:8080' # See https://github.com/quarkusio/quarkus/discussions/48905#discussioncomment-14213858
+      - '127.0.0.1:${KEYCLOAK_PORT:-8080}:${KEYCLOAK_PORT:-8080}' # See https://github.com/quarkusio/quarkus/discussions/48905#discussioncomment-14213858
       - '9990:9000' # Port for health checks
     volumes:
       - ./keycloak-realms:/opt/keycloak/data/import:ro
@@ -99,11 +110,15 @@ services:
       AUTH_OIDC_PROVIDER: ${AUTH_OIDC_PROVIDER:-keycloak}
       AUTH_OIDC_CLIENT_ID: ${AUTH_OIDC_CLIENT_ID:-ri-app}
       AUTH_OIDC_CLIENT_SECRET: ${AUTH_OIDC_CLIENT_SECRET:-changeme}
-      AUTH_OIDC_ISSUER: http://keycloak:8080/realms/${KEYCLOAK_REALM:-ri-local}
-      AUTH_OIDC_AUTHORIZATION_URL: http://localhost:${KEYCLOAK_PORT:-8080}/realms/${KEYCLOAK_REALM:-ri-local}/protocol/openid-connect/auth
+      # The same URL the browser uses; see KC_HOSTNAME on the keycloak service.
+      AUTH_OIDC_ISSUER: http://keycloak.localhost:${KEYCLOAK_PORT:-8080}/realms/${KEYCLOAK_REALM:-ri-local}
       AUTH_OIDC_SERVICE_ACCOUNT_AUDIENCE: ${AUTH_OIDC_SERVICE_ACCOUNT_AUDIENCE:-ri-api}
       AUTH_SECRET: ${AUTH_SECRET:-change-me-in-production}
       AUTH_TRUST_HOST: 'true'
+      # Without it Auth.js builds its own URLs from the listen address
+      # (0.0.0.0:3003), the sign-in form loses its CSRF cookie and sign-in
+      # stops with MissingCSRF.
+      AUTH_URL: http://localhost:3003
       RI_APP_URL: http://localhost:3003
       # Tenant mode
       TENANT_MODE: ${TENANT_MODE:-open}
