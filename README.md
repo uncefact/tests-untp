@@ -4,7 +4,7 @@ A comprehensive suite of tools for implementing and demonstrating the [UN Transp
 
 1. **[Reference Implementation](https://uncefact.github.io/tests-untp/docs/next/reference-implementation/overview)**: A multi-tenant application for issuing, storing, and verifying UNTP-compliant verifiable credentials such as Digital Product Passports (DPPs), Digital Conformity Credentials (DCCs), and more.
 2. **[Test Suites](https://uncefact.github.io/tests-untp/docs/next/test-suites)**: Technical interoperability, semantic interoperability, and graph validation testing.
-3. **[Playground](https://uncefact.github.io/tests-untp/docs/next/untp-playground)**: A web application for validating UNTP credentials against the specification.
+3. **[Playground](https://uncefact.github.io/tests-untp/playground/docs/)**: A web application for validating UNTP credentials against the specification.
 4. **[Documentation Site](https://uncefact.github.io/tests-untp/)**: Comprehensive resources covering setup, configuration, and usage.
 
 ## Quick Start
@@ -12,16 +12,9 @@ A comprehensive suite of tools for implementing and demonstrating the [UN Transp
 ### Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) with Compose (latest version recommended)
-- Node.js >= 22.22.2; pnpm 9.15.4 (managed via Corepack)
+- [Git](https://git-scm.com/downloads)
 
-We recommend using [Node Version Manager (NVM)](https://github.com/nvm-sh/nvm) to manage Node.js versions:
-
-```bash
-nvm install 22
-nvm use 22
-corepack enable
-pnpm install
-```
+That is all the Docker Compose stack needs. Node.js and pnpm are only needed for [Local Development](#local-development).
 
 ### Start with Docker Compose
 
@@ -34,7 +27,11 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-This starts the Reference Implementation and all dependent services. See the [Quick Start guide](https://uncefact.github.io/tests-untp/docs/next/reference-implementation/quick-start) for full details.
+This starts the Reference Implementation and all dependent services. The first build takes around 15 to 20 minutes. The stack is ready when `curl http://localhost:3003/api/health` returns `{"status":"healthy",...}`.
+
+This builds the `next` branch. To build a release instead, run `git checkout reference-implementation-v<version>` before `docker compose up` (`git tag -l 'reference-implementation-v*'` lists them).
+
+See the [Quick Start guide](https://uncefact.github.io/tests-untp/docs/next/reference-implementation/quick-start) for full details, then [Your First Credential](https://uncefact.github.io/tests-untp/docs/next/reference-implementation/first-credential) to issue and verify one.
 
 ### Resetting Services
 
@@ -45,6 +42,12 @@ docker compose down -v
 ```
 
 > **Warning**: The `-v` flag removes all named volumes. This deletes all database data and forces Keycloak to re-import its realm configuration on the next start. Only use this when you need a clean slate.
+
+The identity resolver's object store keeps its data in `./minio_data` on the host, which `-v` does not remove. On Linux, including Docker Desktop with WSL2, those files belong to root, so remove them from a container:
+
+```bash
+docker run --rm -v "$PWD":/w alpine rm -rf /w/minio_data
+```
 
 To reset a specific service's data without affecting others, remove its volume individually. For example, to reset Keycloak so it re-imports the latest realm configuration:
 
@@ -60,6 +63,17 @@ For development with hot reloading, stop the Reference Implementation container 
 
 > **Warning**: Running the Reference Implementation on the host needs a one-line Keycloak change first. The Compose config sets `KC_HOSTNAME` to `http://keycloak:8080` for the containerised RI, but the host process cannot resolve `keycloak:8080` and the issuer in Keycloak's tokens would not match, so API authentication fails. Before the steps below, change `KC_HOSTNAME` to `http://localhost:8080` in `docker-compose.yml` and recreate Keycloak with `docker compose up -d keycloak`. Revert it to `http://keycloak:8080` before running the Reference Implementation in Docker again.
 
+Running locally needs Node.js >= 22.22.2 and pnpm 9.15.4, which Corepack manages. We recommend [Node Version Manager (NVM)](https://github.com/nvm-sh/nvm) for Node.js. From the repository root:
+
+```bash
+nvm install 22
+nvm use 22
+corepack enable
+pnpm install
+```
+
+Then stop the containerised Reference Implementation and start it on the host:
+
 ```bash
 docker compose stop ri ri-worker
 pnpm build
@@ -71,8 +85,6 @@ The web process only places background jobs (a registered credential's verificat
 ```bash
 pnpm start:worker
 ```
-
-> **Note**: Ensure you have completed the [Prerequisites](#prerequisites) before running locally.
 
 The dependent services continue running in Docker while the Reference Implementation runs locally at [http://localhost:3003](http://localhost:3003). See [Authentication](https://uncefact.github.io/tests-untp/docs/next/reference-implementation/authentication) for how to obtain an API token.
 

@@ -63,7 +63,7 @@ curl -X POST http://localhost:8080/realms/ri-local/protocol/openid-connect/token
   -d "client_secret=changeme"
 ```
 
-Use the returned `access_token` as a Bearer token in API requests:
+The response's `access_token` is valid for 5 minutes (`expires_in: 299`) in the example realm. Request a new one when the API answers `401`. Use it as a Bearer token in API requests:
 
 ```bash
 curl http://localhost:3003/api/v1/dids \
