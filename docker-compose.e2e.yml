@@ -309,7 +309,7 @@ services:
       retries: 5
 
   e2e-keycloak:
-    image: quay.io/keycloak/keycloak:26.7.5@sha256:37dbaf6f0722c9ec246335f36e1ef8b2e6cb960f7c27e0d8c615121a3d475a85
+    image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
     profiles: ['ri']
     command:
       - start-dev
@@ -317,8 +317,6 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      # Mitigation for CVE-2026-114938. Remove once Keycloak ships the fixed JDK.
-      JAVA_OPTS_APPEND: '-XX:-UseBASE64Intrinsics'
       KC_HEALTH_ENABLED: 'true'
     ports:
       - '8081:8080'
