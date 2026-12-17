@@ -77,7 +77,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      # On an empty database VCkit seeds its test identifier before it listens,
+      # which can take several minutes on a slower machine. A shorter window
+      # marks it unhealthy first, and `docker compose up` then exits without
+      # starting ri. Checks that pass end the window early, so a fast start
+      # is not slowed down.
+      start_period: 300s
 
   ri:
     # Named so the worker below runs the same built image rather than a second

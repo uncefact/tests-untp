@@ -29,10 +29,14 @@ Or in Docker Compose:
 
 ```yaml
 services:
-  reference-implementation:
+  ri:
     volumes:
-      - ./my-seed:/app/seed/custom
+      - ./my-seed:/app/seed/custom:ro
 ```
+
+`ri` is the Reference Implementation's service name in the repository's `docker-compose.yml`. Put the snippet in a `docker-compose.override.yml` next to it, which Compose reads automatically, so the change survives a `git pull`. Recreate the container with `docker compose up -d ri` to load the manifest.
+
+The repository ships a working manifest in [`examples/seed`](https://github.com/uncefact/tests-untp/tree/next/examples/seed). It provisions GS1, ABR, ASIC, NLIS and PIC registrars with their identifier schemes, a livestock passport data model extension, and a render template. Mount `./examples/seed` in place of `./my-seed` to try it, or copy it as a starting point for your own.
 
 The mounted directory should contain:
 
@@ -54,10 +58,10 @@ Every entity in the manifest requires an `id` field in **CUID v1** format. CUIDs
 
 A CUID v1 looks like: `cxuj555flzqtp4ldvklv6ya39` — a 25-character lowercase string starting with `c`.
 
-To generate CUIDs for your manifest, use any CUID v1 library or online generator:
+To generate CUIDs for your manifest, use any CUID v1 library, or this one-liner, which prints a 25-character ID:
 
 ```bash
-node -e "const s='cdefghijklmnopqrstuvwxyz',t=Date.now().toString(36),r=()=>Math.random().toString(36).slice(2);console.log('c'+t+r()+r())"
+node -e "const c=require('crypto');console.log('c'+Date.now().toString(36)+Array.from({length:16},()=>c.randomInt(36).toString(36)).join(''))"
 ```
 
 Each ID must be unique across the entire manifest. If an ID matches a system-tenant record created through the API/UI, or one already managed by a previous custom seed run, it is adopted and updated (upserted). If it matches a system-tenant record created by the core seed, validation fails (see [Core seed protection](#phase-2-referential-integrity)). If it matches a record owned by a different tenant, validation also fails.
