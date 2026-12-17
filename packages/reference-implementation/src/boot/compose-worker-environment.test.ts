@@ -73,6 +73,7 @@ const WEB_ONLY_SHARED: Record<string, string> = {
   AUTH_OIDC_SERVICE_ACCOUNT_AUDIENCE: SIGN_IN,
   AUTH_SECRET: SIGN_IN,
   AUTH_TRUST_HOST: SIGN_IN,
+  AUTH_URL: SIGN_IN,
   TENANT_MODE: TENANT,
   TENANT_CLAIM_NAME: TENANT,
   TENANT_CLAIM_FORMAT: TENANT,
@@ -97,7 +98,6 @@ const COMPOSE_FILES = [
     worker: 'ri-worker',
     workerNeedsNot: {
       ...WEB_ONLY_SHARED,
-      AUTH_OIDC_AUTHORIZATION_URL: SIGN_IN,
       OUTGOING_DATA_ENCRYPTION_KEY: 'read only by the operator key-rotation command, not by either process',
       ...Object.fromEntries(
         [
@@ -122,7 +122,6 @@ const COMPOSE_FILES = [
     worker: 'app-worker',
     workerNeedsNot: {
       ...WEB_ONLY_SHARED,
-      AUTH_URL: SIGN_IN,
       RI_POSTGRES_USER: DATABASE_URL_SET,
       RI_POSTGRES_PASSWORD: DATABASE_URL_SET,
       RI_POSTGRES_DB: DATABASE_URL_SET,
